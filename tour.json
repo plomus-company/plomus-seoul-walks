@@ -1,0 +1,374 @@
+{
+ "quest": [
+  "서울 미션",
+  "City missions",
+  "街のミッション",
+  "城市任务"
+ ],
+ "ward": [
+  "옷장",
+  "Outfits",
+  "着替え",
+  "衣橱"
+ ],
+ "headline": [
+  "세 지역을 걷고, 아홉 가지 미션에 도전하세요.",
+  "Explore three districts and take on nine missions.",
+  "3つの街を歩き、9つのミッションに挑戦。",
+  "漫步三地，挑战九项任务。"
+ ],
+ "t0": [
+  "경복궁의 비밀",
+  "Palace secrets",
+  "景福宮の秘密",
+  "景福宫探秘"
+ ],
+ "t1": [
+  "명동 야시장",
+  "Myeongdong market",
+  "明洞の夜市",
+  "明洞夜市"
+ ],
+ "t2": [
+  "한강 유람선",
+  "Hangang cruise",
+  "漢江クルーズ",
+  "汉江游船"
+ ],
+ "b0": [
+  "근정전 안에서 단서 찾기",
+  "Find clues inside the throne hall",
+  "勤政殿の中で手がかりを探す",
+  "在勤政殿内寻找线索"
+ ],
+ "b1": [
+  "간식 세 가지 주문하기",
+  "Order three street snacks",
+  "屋台で3品を注文する",
+  "点三份街头小吃"
+ ],
+ "b2": [
+  "갑판에서 야경 담기",
+  "Photograph the night skyline",
+  "船上から夜景を撮る",
+  "在甲板上拍夜景"
+ ],
+ "s0": [
+  "마당의 돌표지",
+  "Courtyard markers",
+  "庭の石標",
+  "庭院石标"
+ ],
+ "s1": [
+  "전각의 붉은 기둥",
+  "Red columns",
+  "朱色の柱",
+  "朱红殿柱"
+ ],
+ "s2": [
+  "어좌 뒤 병풍",
+  "Screen behind the throne",
+  "玉座の後ろの屏風",
+  "御座后的屏风"
+ ],
+ "s3": [
+  "호떡",
+  "Hotteok",
+  "ホットク",
+  "糖饼"
+ ],
+ "s4": [
+  "떡볶이",
+  "Tteokbokki",
+  "トッポッキ",
+  "辣炒年糕"
+ ],
+ "s5": [
+  "붕어빵",
+  "Bungeoppang",
+  "プンオパン",
+  "鲫鱼饼"
+ ],
+ "s6": [
+  "한강의 노을",
+  "River sunset",
+  "漢江の夕暮れ",
+  "汉江晚霞"
+ ],
+ "s7": [
+  "무지개 분수",
+  "Rainbow fountain",
+  "虹の噴水",
+  "彩虹喷泉"
+ ],
+ "s8": [
+  "빛나는 서울타워",
+  "Tower lights",
+  "タワーの明かり",
+  "首尔塔灯光"
+ ],
+ "q0": [
+  "마당 양쪽에 줄지어 서 있는 것은 무엇일까요?",
+  "What stands in rows on either side of the courtyard?",
+  "庭の両側に並んでいるのは？",
+  "庭院两边整齐排列的是什么？"
+ ],
+ "q1": [
+  "근정전 입구를 지나세요. 지붕을 받치는 기둥은 무슨 색인가요?",
+  "Step into the hall. What color are the columns holding up the roof?",
+  "勤政殿に入ると、屋根を支える柱は何色ですか？",
+  "走进大殿。支撑屋顶的殿柱是什么颜色？"
+ ],
+ "q2": [
+  "어좌 뒤의 푸른 병풍 위에 보이는 동그란 두 모양은 무엇일까요?",
+  "Which two circles can you see on the blue screen behind the throne?",
+  "玉座の後ろの青い屏風にある二つの円は何でしょう？",
+  "御座后蓝色屏风上的两个圆形代表什么？"
+ ],
+ "q3": [
+  "달콤한 소가 든 납작하고 둥근 간식을 골라 주세요.",
+  "Pick the round, flat pancake with a sweet filling.",
+  "甘いあんの入った丸くて平たいおやつを選ぼう。",
+  "选一份圆圆扁扁、里面有甜馅的小吃。"
+ ],
+ "q4": [
+  "매콤한 빨간 양념에 버무린 길쭉한 떡을 주문하세요.",
+  "Order the rice cakes coated in spicy red sauce.",
+  "赤くて辛いソースのお餅を注文しよう。",
+  "点一份裹着红色辣酱的条状年糕。"
+ ],
+ "q5": [
+  "물고기 모양 틀에 구운 팥 간식을 찾아보세요.",
+  "Find the fish-shaped pastry filled with red bean paste.",
+  "魚の形に焼いた小豆あんのおやつを探そう。",
+  "找出用鱼形模具烤制的红豆馅点心。"
+ ],
+ "a0": [
+  "나무 의자",
+  "Wooden benches",
+  "木のベンチ",
+  "木椅"
+ ],
+ "a1": [
+  "붉은색",
+  "Red",
+  "朱色",
+  "红色"
+ ],
+ "a2": [
+  "푸른색",
+  "Blue",
+  "青色",
+  "蓝色"
+ ],
+ "a3": [
+  "별과 구름",
+  "Stars and clouds",
+  "星と雲",
+  "星星和云"
+ ],
+ "a4": [
+  "해와 달",
+  "Sun and moon",
+  "太陽と月",
+  "太阳与月亮"
+ ],
+ "go": [
+  "목표로 이동",
+  "Go to target",
+  "目的地へ",
+  "前往目标"
+ ],
+ "sail": [
+  "출항",
+  "Set sail",
+  "出航",
+  "启航"
+ ],
+ "pause": [
+  "멈춤",
+  "Pause",
+  "停止",
+  "暂停"
+ ],
+ "look": [
+  "조사하기",
+  "Inspect",
+  "調べる",
+  "查看"
+ ],
+ "order": [
+  "주문하기",
+  "Order",
+  "注文",
+  "点餐"
+ ],
+ "hint": [
+  "흰 선이 노란 칸에 오면 촬영하세요.",
+  "Shoot when the line enters the yellow zone.",
+  "白い線が黄色に入ったら撮影。",
+  "白线进入黄色区域时拍照。"
+ ],
+ "miss": [
+  "조금만 더! 노란 칸에서 다시 찍어 보세요.",
+  "Try again inside the yellow zone.",
+  "黄色い部分でもう一度！",
+  "再试一次，等白线进入黄色区域。"
+ ],
+ "more": [
+  "다음 미션",
+  "Next mission",
+  "次のミッション",
+  "下一项任务"
+ ],
+ "done": [
+  "미션 성공",
+  "Mission cleared",
+  "ミッション達成",
+  "任务成功"
+ ],
+ "all": [
+  "완주 기록",
+  "Progress",
+  "達成状況",
+  "完成进度"
+ ],
+ "medal": [
+  "서울 탐험가",
+  "Seoul Explorer",
+  "ソウル探検家",
+  "首尔探险家"
+ ],
+ "earn": [
+  "사진 27장, 도장 3개, 미션 9개를 모두 모으면 기념증과 황금 의상이 열립니다.",
+  "Collect 27 photos, 3 stamps and 9 mission marks to unlock a certificate and gold outfit.",
+  "写真27枚、スタンプ3個、ミッション9個で記念証と金色の衣装を獲得。",
+  "集齐27张照片、3枚印章并完成9项任务，解锁纪念证书和金色服装。"
+ ],
+ "award": [
+  "완주 기념증 받기",
+  "Download certificate",
+  "記念証を保存",
+  "下载纪念证书"
+ ],
+ "reward": [
+  "서울 한 바퀴 완주! 황금 의상이 열렸습니다.",
+  "Journey complete! Your gold outfit is unlocked.",
+  "全行程を達成！金色の衣装を獲得しました。",
+  "全程完成！金色服装已解锁。"
+ ],
+ "restart": [
+  "다시 체험",
+  "Replay",
+  "もう一度",
+  "重玩"
+ ],
+ "back": [
+  "미션 목록",
+  "Missions",
+  "一覧へ",
+  "任务列表"
+ ],
+ "equip": [
+  "착용 중",
+  "Wearing",
+  "着用中",
+  "已穿戴"
+ ],
+ "out0": [
+  "귤빛 산책복",
+  "Citrus hiker",
+  "みかん色の散歩服",
+  "橘色徒步装"
+ ],
+ "out1": [
+  "비취 한복",
+  "Jade hanbok",
+  "翡翠色の韓服",
+  "翡翠韩服"
+ ],
+ "out2": [
+  "남빛 선원복",
+  "Navy sailor",
+  "紺の船乗り服",
+  "海军蓝水手服"
+ ],
+ "out3": [
+  "황금 탐험가",
+  "Gold explorer",
+  "黄金の探検家",
+  "金色探险家"
+ ],
+ "lock": [
+  "전체 완주 보상",
+  "Complete the journey",
+  "全行程達成で獲得",
+  "全程完成奖励"
+ ],
+ "info": [
+  "자동 이동이나 방향키로 빛나는 표시에 다가가세요. 드래그로 둘러보고 목표에서 행동 버튼을 누르세요. 유람선은 항로를 따라 움직입니다. 게임용으로 구성한 가상 공간입니다.",
+  "Use auto-move or the arrows to reach the glowing mark. Drag to look around and tap the action button at each stop. The boat follows a fixed route. Scenes are fictionalized.",
+  "自動移動か矢印で光る印へ。ドラッグで周りを見て、到着したらボタンを押します。船は決まった航路を進みます。ゲーム用に再構成した空間です。",
+  "自动移动或用方向键走近发光标记。拖动环顾，到达后按操作按钮。游船沿固定航线航行。场景为游戏改编。"
+ ],
+ "pics": [
+  "사진",
+  "Photos",
+  "写真",
+  "照片"
+ ],
+ "ask": [
+  "미션과 옷장",
+  "Missions & outfits",
+  "ミッションと着替え",
+  "任务与衣橱"
+ ],
+ "shop": [
+  "모의 주문 · 실제 결제 없음",
+  "Pretend order · No payment",
+  "ゲーム内の注文・決済なし",
+  "模拟点餐，无需付款"
+ ],
+ "cue": [
+  "F 자동 이동　·　Space 행동",
+  "F Auto-move · Space Action",
+  "F 自動移動 ・ Space 操作",
+  "F 自动移动 · 空格 互动"
+ ],
+ "goal0": [
+  "근정전 마당",
+  "Throne hall courtyard",
+  "勤政殿の庭",
+  "勤政殿前院"
+ ],
+ "goal1": [
+  "전각 입구",
+  "Hall entrance",
+  "正殿の入口",
+  "正殿入口"
+ ],
+ "goal2": [
+  "어좌 뒤편",
+  "Behind the throne",
+  "玉座の奥",
+  "御座后方"
+ ],
+ "goal3": [
+  "첫 번째 포장마차",
+  "First food stall",
+  "一軒目の屋台",
+  "第一家小吃摊"
+ ],
+ "goal4": [
+  "두 번째 포장마차",
+  "Second food stall",
+  "二軒目の屋台",
+  "第二家小吃摊"
+ ],
+ "goal5": [
+  "마지막 포장마차",
+  "Last food stall",
+  "最後の屋台",
+  "最后一家小吃摊"
+ ]
+}

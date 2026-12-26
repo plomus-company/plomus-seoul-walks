@@ -1,0 +1,15 @@
+{
+  "name": "plomus-seoul-walks",
+  "version": "0.6.0",
+  "private": true,
+  "scripts": {
+    "build": "bash build.sh",
+    "test": "node --check bundle.js && python3 test_release.py"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

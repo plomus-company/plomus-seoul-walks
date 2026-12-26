@@ -1,0 +1,314 @@
+{
+ "lead": [
+  "종로 · 남산 · 한강",
+  "Jongno · Namsan · Hangang",
+  "鍾路・南山・漢江",
+  "钟路 · 南山 · 汉江"
+ ],
+ "line": [
+  "세 코스를 걸으며 사진 15장을 모으세요.",
+  "Explore three routes and collect 15 photos.",
+  "3つのコースで写真を15枚集めよう。",
+  "探索三条路线，收集15张照片。"
+ ],
+ "metro": [
+  "지하철 타기",
+  "Ride the subway",
+  "地下鉄に乗る",
+  "乘坐地铁"
+ ],
+ "choose": [
+  "어디로 갈까요?",
+  "Where to next?",
+  "どこへ行きますか？",
+  "想去哪儿？"
+ ],
+ "fiction": [
+  "게임 전용 노선입니다. 다른 지역을 다녀와도 추천 코스 기록이 남습니다.",
+  "This line is fictional. Each route keeps its own progress.",
+  "ゲーム専用の架空路線です。コースごとに進み具合が保存されます。",
+  "这是游戏虚构线路，每条推荐路线单独保存进度。"
+ ],
+ "ride": [
+  "도착지",
+  "Next stop",
+  "まもなく",
+  "即将到达"
+ ],
+ "skip": [
+  "바로 도착",
+  "Skip ride",
+  "すぐに到着",
+  "直接到达"
+ ],
+ "guide": [
+  "여행자와 대화",
+  "Meet a traveler",
+  "旅人と話す",
+  "与游客交谈"
+ ],
+ "stamps": [
+  "여행 도장",
+  "Travel stamps",
+  "旅のスタンプ",
+  "旅行印章"
+ ],
+ "badge": [
+  "도장을 받았어요!",
+  "Stamp collected!",
+  "スタンプ獲得！",
+  "已获得印章！"
+ ],
+ "retry": [
+  "다른 답을 골라 보세요.",
+  "Try another answer.",
+  "もう一度選んでみよう。",
+  "再试一次吧。"
+ ],
+ "replay": [
+  "다시 도전",
+  "Try again",
+  "もう一度",
+  "再试一次"
+ ],
+ "region0": [
+  "종로",
+  "Jongno",
+  "鍾路",
+  "钟路"
+ ],
+ "region1": [
+  "남산",
+  "Namsan",
+  "南山",
+  "南山"
+ ],
+ "region2": [
+  "한강",
+  "Hangang",
+  "漢江",
+  "汉江"
+ ],
+ "name0": [
+  "소라",
+  "Sora",
+  "ソラ",
+  "素拉"
+ ],
+ "name1": [
+  "준",
+  "Jun",
+  "ジュン",
+  "俊"
+ ],
+ "name2": [
+  "미나",
+  "Mina",
+  "ミナ",
+  "美娜"
+ ],
+ "quest0": [
+  "궁궐 담장을 따라 걸었어요. 경복궁 정문 앞에서 찍은 사진에 어떤 이름을 적을까요?",
+  "I walked along the palace wall. What should I call my photo of the main gate of Gyeongbokgung Palace?",
+  "宮殿の塀に沿って歩きました。景福宮の正門の写真に何と書けばいいですか？",
+  "我沿着宫墙走了一段。景福宫正门的照片该写什么名字？"
+ ],
+ "quest1": [
+  "남산 정상에서 안테나가 높이 솟아 있는 건축물은 무엇일까요?",
+  "Which landmark on the summit has a tall antenna?",
+  "高いアンテナのある建物はどれですか？",
+  "山顶上哪座建筑有高高的天线？"
+ ],
+ "quest2": [
+  "반포대교에서 물줄기가 무지개처럼 빛나는 사진을 찍고 싶어요. 어떤 분수를 찾으면 될까요?",
+  "I want a photo of rainbow-colored jets on Banpo Bridge. Which fountain should I look for?",
+  "盤浦大橋で虹色に輝く水の写真を撮りたいです。どの噴水でしょう？",
+  "我想拍下盘浦大桥上彩虹般的水柱。应该找哪座喷泉？"
+ ],
+ "tip0": [
+  "광화문은 경복궁의 정문이에요. 다음에는 궁궐 모퉁이의 동십자각도 찾아보세요.",
+  "Gwanghwamun is the main gate. Look for the corner watchtower, Dongsipjagak, next.",
+  "光化門は景福宮の正門です。次は隅に立つ東十字閣を探しましょう。",
+  "光化门是景福宫正门。接下来找找宫墙一角的东十字阁吧。"
+ ],
+ "tip1": [
+  "N서울타워가 정답이에요. 팔각정과 타워를 한 장에 담아 보세요.",
+  "It’s N Seoul Tower. Try framing the pavilion and tower together.",
+  "Nソウルタワーです。八角亭と一緒に撮ってみましょう。",
+  "是N首尔塔。试试把八角亭和塔一起拍进画面吧。"
+ ],
+ "tip2": [
+  "달빛무지개분수예요. 노을과 밤을 바꿔 가며 물빛을 비교해 보세요.",
+  "It’s the Moonlight Rainbow Fountain. Switch between sunset and night to compare the colors.",
+  "月光レインボー噴水です。夕暮れと夜で水の色を見比べましょう。",
+  "是月光彩虹喷泉。切换黄昏和夜晚，看看水色的变化吧。"
+ ],
+ "other": [
+  "광장의 바닥분수",
+  "Plaza ground fountain",
+  "広場の床噴水",
+  "广场地面喷泉"
+ ],
+ "fountain": [
+  "달빛무지개분수",
+  "Moonlight Rainbow Fountain",
+  "月光レインボー噴水",
+  "月光彩虹喷泉"
+ ],
+ "map": [
+  "탐험 지도",
+  "Route map",
+  "探索マップ",
+  "探索地图"
+ ],
+ "help": [
+  "코스 안내",
+  "Route guide",
+  "コース案内",
+  "路线指南"
+ ],
+ "done": [
+  "코스 완주",
+  "Route complete",
+  "コース完歩",
+  "路线已完成"
+ ],
+ "restart": [
+  "출발점에서 다시 걷기",
+  "Restart this route",
+  "最初から歩く",
+  "从起点重新出发"
+ ],
+ "disclaimer": [
+  "건물 높이와 지형은 단순화했습니다. 한강은 평면으로 표현했습니다. 실제 길 안내용이 아닙니다.",
+  "Heights and terrain are simplified. The riverside is level in the game. Do not use for navigation.",
+  "高さや地形は簡略化し、漢江は平坦に描いています。道案内には使えません。",
+  "建筑和地形已简化，汉江区域采用平面。请勿用于实际导航。"
+ ],
+ "merge": [
+  "짧은 산책은 최고 점수, 세 지역은 더 진행한 기록을 남깁니다. 동점이거나 지역 사진이 겹치면 이 기기 사진을 유지합니다. 도장은 합칩니다.",
+  "Keep the best short-walk scores, the furthest progress per district and all stamps. Ties and duplicate district photos favor this device.",
+  "ミニ散歩は最高点、各地域は先の進度を残します。同点と重複写真は端末のものを優先し、スタンプは統合します。",
+  "保留短途漫步最高分、各地区更靠前的进度和全部印章。同分或地区照片重复时保留本机照片。"
+ ],
+ "n0": [
+  "백범광장",
+  "Baekbeom Square",
+  "白凡広場",
+  "白凡广场"
+ ],
+ "n1": [
+  "한양도성 유적길",
+  "City Wall Trail",
+  "漢陽都城の道",
+  "汉阳都城遗址路"
+ ],
+ "n2": [
+  "잠두봉 전망길",
+  "Jamdu Peak Lookout",
+  "蚕頭峰の眺望路",
+  "蚕头峰观景路"
+ ],
+ "n3": [
+  "남산 봉수대 앞",
+  "Beacon Hill",
+  "南山の烽火台前",
+  "南山烽火台前"
+ ],
+ "n4": [
+  "팔각정과 N서울타워",
+  "Pavilion & N Seoul Tower",
+  "八角亭とNソウルタワー",
+  "八角亭与N首尔塔"
+ ],
+ "N0": [
+  "광장의 녹지에서 출발합니다. 성곽을 따라 정상까지 올라가 보세요.",
+  "Start on the green and climb toward the summit along the wall.",
+  "広場の緑を出発し、城壁をたどって山頂へ。",
+  "从绿地出发，沿城墙走向山顶。"
+ ],
+ "N1": [
+  "경사면을 따라 이어지는 돌의 높낮이를 눈여겨보세요.",
+  "Notice how the stones step up the slope.",
+  "斜面に沿って石が重なる様子を見てみましょう。",
+  "留意石墙顺着坡度逐级升高的样子。"
+ ],
+ "N2": [
+  "숲이 열리고 도심이 보입니다. 화면을 끌어 서울의 지붕을 담아 보세요.",
+  "The trees open up here. Drag to frame the city below.",
+  "木々の間から街が見えます。画面を動かして屋根を写しましょう。",
+  "林间视野开阔了。拖动画面，拍下山下的城市。"
+ ],
+ "N3": [
+  "낮에는 연기, 밤에는 불빛으로 소식을 전하던 봉수대를 찾아보세요.",
+  "Look for the beacons that once sent signals by smoke during the day and fire at night.",
+  "昼は煙、夜は火で知らせを伝えた烽火台を探しましょう。",
+  "找找白天用烟、夜晚用火传信的烽火台。"
+ ],
+ "N4": [
+  "정상에 도착했습니다. 팔각정 너머로 솟은 타워를 올려다보세요.",
+  "You’ve reached the summit. Look up past the pavilion to the tower.",
+  "山頂です。八角亭の向こうにそびえるタワーを見上げましょう。",
+  "抵达山顶。抬头看看八角亭后面的高塔。"
+ ],
+ "h0": [
+  "서래섬 산책길",
+  "Seorae Island",
+  "ソレ島の散歩道",
+  "西来岛步道"
+ ],
+ "h1": [
+  "서래3교",
+  "Seorae Bridge 3",
+  "ソレ第3橋",
+  "西来三桥"
+ ],
+ "h2": [
+  "반포한강공원",
+  "Banpo Hangang Park",
+  "盤浦漢江公園",
+  "盘浦汉江公园"
+ ],
+ "h3": [
+  "반포대교 강변",
+  "Banpo Bridge",
+  "盤浦大橋の河岸",
+  "盘浦大桥河畔"
+ ],
+ "h4": [
+  "세빛섬 전망길",
+  "Some Sevit View",
+  "セビッ島の眺め",
+  "三光岛观景路"
+ ],
+ "H0": [
+  "강 위 작은 섬에서 출발합니다. 물가를 따라 서래3교까지 걸어 보세요.",
+  "Start on the island. Follow the water to Seorae Bridge 3.",
+  "川の中の島からソレ第3橋まで水辺を歩きましょう。",
+  "从小岛出发，沿水边走到西来三桥。"
+ ],
+ "H1": [
+  "섬과 공원을 잇는 다리입니다. 물에 비치는 빛을 찾아보세요.",
+  "This bridge leads to the park. Look for glints of light on the water.",
+  "公園へつながる橋です。水面の光を探してください。",
+  "这座桥通向公园。找找水面上的波光吧。"
+ ],
+ "H2": [
+  "강을 향해 시선을 돌리면 지나온 서래섬을 볼 수 있습니다.",
+  "Turn toward the river for a look back at Seorae Island.",
+  "川を向くと歩いてきたソレ島が見えます。",
+  "转向江面，回望刚走过的西来岛。"
+ ],
+ "H3": [
+  "분수는 게임 속에서 계속 흐릅니다. 하늘색을 바꿔 사진을 찍어 보세요.",
+  "The in-game fountain runs continuously. Try another time of day for your photo.",
+  "ゲームの噴水はいつも流れています。空の色を変えて撮影しましょう。",
+  "游戏中的喷泉持续运行。换个时段再拍一张吧。"
+ ],
+ "H4": [
+  "강 위에 떠 있는 세빛섬의 불빛을 마지막 엽서에 담아 보세요.",
+  "Capture the lights of the floating islands on your last postcard.",
+  "水に浮かぶセビッ島の光を最後の一枚に。",
+  "把江面上三光岛的灯光拍进最后一张明信片。"
+ ]
+}
