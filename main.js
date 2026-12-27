@@ -2455,7 +2455,9 @@ function snap(){
  bind('next',()=>idx%3===2?home((route+1)%4):start(idx+1));bind('retry',()=>start(idx));bind('save',()=>download(idx,lastPic));bind('all',()=>{home();album()})
 }
 window.onkeydown=e=>{if(inspecting6||running6)return;
- if(e.target?.tagName==='SELECT')return
+ // Leave navigation, text input and native controls to the browser.
+ if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target?.isContentEditable||['SELECT','INPUT','TEXTAREA','OPTION'].includes(e.target?.tagName))return
+ if(e.target?.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return
  if(cityMode)return cityKey(e)
  if(mode==='mission')return missionKey(e)
  if(!overlay&&mode==='walk'&&e.code==='KeyP'&&!e.repeat){$('#sceneBtn').click();return}
