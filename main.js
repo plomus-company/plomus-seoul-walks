@@ -317,6 +317,48 @@ function relief9(el,course,link){
 }
 let inspecting6=false,running6=false,last6=''
 function escape6(t){return String(t).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))}
+// W5. Compare the current, paused canvas with the existing credited field photograph.
+// Never write the preview to the passport or request a remote image.
+function compareSceneW5(notes,photo,playing){
+ const trigger=notes.querySelector('#compareW5')
+ if(!trigger)return
+ trigger.onclick=()=>{
+  const dialog=document.createElement('dialog')
+  const name=notes.querySelector('h2').textContent
+  const real=L6('현장 사진','Location photo','現地写真','实景照片')
+  const walk=L6('지금 보는 3D 풍경','Your 3D view','現在の3D風景','当前3D画面')
+  const exit=L6('닫기','Close','閉じる','关闭')
+  const caption=L6('가상 산책로는 사진과 시점이나 지형이 다를 수 있습니다.','The virtual trail may differ in viewpoint and terrain.','仮想コースは写真と視点や地形が異なる場合があります。','虚拟步道与照片的视角或地形可能不同。')
+  dialog.setAttribute('aria-label',name+' · '+real)
+  dialog.className='viewW5'
+  dialog.innerHTML='<style>.viewW5{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:#0a2325;color:#eff6f3;border:1px solid #638283;padding:clamp(12px,2.5vw,26px);border-radius:18px;width:min(95vw,1140px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;font:14px/1.45 system-ui,sans-serif;touch-action:pan-y pinch-zoom;text-align:left;pointer-events:auto}.viewW5::backdrop{background:#041112e8}.viewW5 header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:clamp(16px,2vw,23px);font-weight:700}.viewW5 button{min-width:46px;min-height:44px;background:#224247;color:#fff;border-radius:30px;cursor:pointer;font-size:22px}.viewW5 .pair{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}.viewW5 figure{margin:0;min-width:0}.viewW5 figcaption{font-weight:650;color:#cdf2a1;margin:12px 0 6px}.viewW5 figure>*:last-child{display:block;position:static;width:100%;height:var(--vh5,58vh);object-fit:contain;background:#061819;border-radius:8px;pointer-events:auto}.viewW5 .source6{overflow-wrap:anywhere;font-size:12px;margin-top:10px}.viewW5 a{color:#bfdfde;text-decoration:underline}.viewW5 p{margin:12px 0 0;color:#d4e5e7}@media(max-width:690px) and (orientation:portrait){.viewW5.dual{--vh5:27dvh}}@media(max-height:480px) and (orientation:landscape){.viewW5.dual .pair{grid-template-columns:1fr 1fr}.viewW5{--vh5:46dvh}}</style>'+
+    '<header><span>'+escape6(name)+'</span><button type="button" autofocus aria-label="'+exit+'">×</button></header><div class="pair"><figure><figcaption>'+real+'</figcaption><img alt="'+escape6(photo.place)+'" src="./'+escape6(photo.file)+'"></figure></div>'
+  const img=dialog.querySelector('img')
+  img.onerror=()=>{img.alt=L6('사진을 불러오지 못했습니다.','Photo unavailable.','写真を読み込めません。','照片无法加载。')}
+  let view
+  if(playing&&cv.width&&cv.height&&!lost8){
+   try{
+    view=document.createElement('canvas')
+    const scale=Math.min(1,1024/Math.max(cv.width,cv.height))
+    const w=view.width=Math.max(1,Math.round(cv.width*scale)),h=view.height=Math.max(1,Math.round(cv.height*scale))
+    const pen=view.getContext('2d')
+    fitPassportView3(pen,cv,w,h,colors[route])
+    view.setAttribute('role','img');view.setAttribute('aria-label',name+' · '+walk)
+    const fig=document.createElement('figure')
+    fig.innerHTML='<figcaption>'+walk+'</figcaption>'
+    fig.appendChild(view);dialog.querySelector('.pair').appendChild(fig)
+    dialog.classList.add('dual')
+    const line=document.createElement('p');line.textContent=caption;dialog.appendChild(line)
+   }catch{view=null}
+   if(!view){const msg=document.createElement('p');msg.textContent=L6('3D 장면을 표시할 수 없습니다.','3D view unavailable.','3D風景を表示できません。','3D画面不可用。');dialog.appendChild(msg)}
+  }
+  dialog.appendChild(notes.querySelector('.source6').cloneNode(true))
+  dialog.querySelector('button').onclick=()=>dialog.close()
+  dialog.onclose=()=>{if(view){view.width=0;view.height=0}dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true})}
+  document.body.appendChild(dialog)
+  dialog.showModal()
+ }
+}
 function fieldPanel6(course,playing=false){
  if(inspecting6||running6)return
  const el=document.createElement('dialog'),q=s=>el.querySelector(s),close=()=>el.close()
@@ -327,7 +369,8 @@ function fieldPanel6(course,playing=false){
  const photo=photos6[course]||photos6.find((p,j)=>p&&capital6&&Math.floor(j/3)===route6)
  const terrain=field6[course]
  const link=(src,txt)=>'<a target="_blank" rel="noopener noreferrer" href="'+escape6(src)+'">'+escape6(txt)+'</a>'
- const credit=photo?'<img alt="'+escape6(photo.place)+'" src="./'+photo.file+'"><div class="source6">'+link(photo.url,photo.name)+' · '+escape6(photo.author)+' · '+link(photo.licenseUrl,photo.license)+(photo.url.includes('wikimedia.org')?' · Wikimedia Commons':'')+'</div>':''
+ const viewW5=playing?L6('현장 사진과 비교','Compare with location photo','現地写真と比較','与实景对比'):L6('사진 크게 보기','Enlarge photo','写真を拡大','放大照片')
+ const credit=photo?'<img alt="'+escape6(photo.place)+'" src="./'+photo.file+'"><button type="button" id="compareW5" style="display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;margin:6px 0;border:1px solid #578985;border-radius:12px;background:#1a4545;color:#e8ffeb;font-size:14px;font-weight:650">↗　'+viewW5+'</button><div class="source6">'+link(photo.url,photo.name)+' · '+escape6(photo.author)+' · '+link(photo.licenseUrl,photo.license)+(photo.url.includes('wikimedia.org')?' · Wikimedia Commons':'')+'</div>':''
  el.innerHTML='<div class="heading6"><div><small>KOREA WALKS  /  FIELD NOTES</small><h2>'+escape6(li?stops[course][0]:photo?.place||terrain.name)+'</h2></div><button id="close6" aria-label="'+L6('닫기','Close','閉じる','关闭')+'">×</button></div>'+credit+
  '<div class="data6"><b>'+L6('지형','Relief','地形','地形')+' · '+escape6(terrain.name)+'</b><span>'+terrain.lat.toFixed(3)+'° N　'+terrain.lon.toFixed(3)+'° E</span></div>'+
  '<div id="relief6"></div><p>'+L6('30 m 간격으로 본 지표입니다. 나무와 건물이 포함되며 화면의 높이는 과장했습니다. 산책길은 가상 코스입니다.','30 m surface grid including trees and buildings. Heights are exaggerated. Fictional trail.','樹木や建物を含む30 m間隔の表層です。高さを強調した仮想コースです。','30 米间隔的地表包含树木与建筑。高度已夸大，步道为虚构。')+'</p>'+
@@ -336,6 +379,7 @@ function fieldPanel6(course,playing=false){
  el.onclose=()=>{inspecting6=false;el.remove();dirty=true}
  document.body.appendChild(el)
  setup8(el,playing,course)
+ if(photo)compareSceneW5(el,photo,playing)
  q('#close6').onclick=close
  if(!playing)q('#run6').onclick=()=>{close();requestAnimationFrame(()=>bench6(course))}
  el.showModal()
@@ -442,6 +486,10 @@ function bench6(course,runs=1){
  const size=cv.width+' × '+cv.height
  let started=null,seconds=-1,pass=0
  const history=[],startTime=performance.now(),wallStart=Date.now()
+ const inLabW5=typeof location!=='undefined'&&location.pathname?.includes('/lab25/')
+ const attemptId=String(wallStart)+'-'+(Math.random().toString(36).slice(2,14)||'0')
+ const attemptW5=(capital6?'seoul':D.slug)+'.'+course+'.'+runs
+ if(inLabW5)try{localStorage.setItem('attempt25.'+attemptW5,attemptId)}catch{}
  let firstFrame=null,previous=null,frameCount=0,maxIntervalMs=0,slowCount=0
  const currentSize=()=>cv.width+' × '+cv.height
  const ratio=devicePixelRatio,quality=budget.tier
@@ -477,13 +525,21 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs&&whole.continuous
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={meter:'KW-M1',whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
+   report8={meter:'KW-M1',webPatch:'W5',attemptId,startedAtMs:wallStart,capturedAtMs:Date.now(),whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
     minFps:complete?stable[0].fps:null,slowFrames:valid.reduce((n,r)=>n+r.over50ms,0),
     endToStartFpsRatio:complete&&runs>=6?valid.slice(-3).reduce((n,r)=>n+r.fps,0)/valid.slice(0,3).reduce((n,r)=>n+r.fps,0):null,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
     navigationMs:performance.getEntriesByType?.('navigation')[0]?.domContentLoadedEventEnd||null}
-   try{if(location.pathname.includes('/lab25/'))localStorage.setItem('lab25.'+report8.region+'.'+course+'.'+runs,JSON.stringify(report8))}catch{}
+   let savedW5=!inLabW5
+   if(inLabW5)try{
+    // A newer attempt in another tab must take precedence.
+    if(localStorage.getItem('attempt25.'+attemptW5)===attemptId){
+     localStorage.setItem('lab25.'+attemptW5,JSON.stringify(report8))
+     savedW5=true
+    }
+   }catch{}
    lastKey7=key;last6=format7(r,course,size)
+   if(!savedW5)last6+='\n'+L6('시험실에 저장되지 않았습니다. 결과 저장 버튼으로 보관하세요.','Lab copy not saved. Use Save JSON.','保存できませんでした。JSONを保存してください。','未自动保存，请手动保存结果。')
    last6+='\n'+loadTextM1(report8.startup)
    if(whole.fps!=null)last6+='\n'+L6('준비 구간 포함','Including warm-up','準備時間込み','含预热阶段')+' '+whole.fps.toFixed(1)+' FPS'
    if(!complete)last6+='\n'+L6('판정 보류 · 다시 측정하세요.','Inconclusive · please retest.','判定保留 · 再測定してください。','暂不判定，请重新测量。')
@@ -1683,6 +1739,62 @@ function ball(c,x,y,z,w,h,d,p=null,l=false){return shape(soft?oct:orb,c,x,y,z,w,
 function cyl(c,x,y,z,r,h,k=1,n=10,p=null,l=false){shape(geo('c'+k+','+n,()=>new T.CylinderGeometry(k,1,1,n)),c,x,y,z,r,h,r,0,0,0,p,l)}
 // Approximate skylight blocked by nearby structures. Bake only at scene creation,
 // before indexing immutable instance colours. Each cell covers 0.5 m of the walk.
+// Bake the light that reaches the path once at scene assembly. Canopies
+// are cutout sprites, so their leaf clusters never enter the shadow pass.
+function pathLight25(){
+ const floor=sc.userData.pathLight25
+ if(!floor)return
+ delete sc.userData.pathLight25
+ const {position:p,color:c}=floor.geometry.attributes
+ const light=sc.children.find(o=>o.isDirectionalLight)
+ const sun=light.position.clone().sub(light.target.position)
+ const sx=sun.x/sun.y,sz=sun.z/sun.y
+ const crowns=[],lanterns=[]
+ for(const o of sc.children){
+  if(!o.isSprite)continue
+  const {x,y,z}=o.position
+  if(o.userData.lightHalo)lanterns.push({x,y,z})
+  else if(Math.abs(x)<21)crowns.push({x,y,z,inv:2.5/(o.scale.x*o.scale.x+.01)})
+ }
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const cross=capital6?x/4.5:(x-curve(z))/3.4
+  const edge=Math.min(1,Math.abs(cross))
+  // Walked centres are cleaner and less cool than sheltered edges.
+  const mottled=Math.sin(4.73*x+1.76*z)*Math.cos(3.81*z-2.68*x)
+  const border=Math.min(1,edge*edge*(.87+.13*mottled))
+  let cover=0,amber=0
+  for(let k=0;k<crowns.length;k++){
+   const b=crowns[k],rise=b.y-y
+   if(rise<=0)continue
+   const v=z-b.z+sz*rise
+   if(v>5||v< -5)continue
+   const u=x-b.x+sx*rise
+   const f=1-(.73*u*u+v*v)*b.inv
+   if(f>0)cover+=f*f
+  }
+  for(let k=0;k<lanterns.length;k++){
+   const b=lanterns[k],h=b.y-y
+   if(h<=0)continue
+   const u=x-b.x,v=z-b.z,q=1-(u*u+v*v)/(3.25*h*h)
+   if(q>0)amber+=q*q
+  }
+  const shade=cover/(.47+cover)*(.89+.11*mottled)*(night?.24:.66)
+  const glow=Math.min(1,amber)*(night?.38:.19)
+  const stone=capital6?.86:1
+  const a=stone*(1-.18*border)
+  c.setXYZ(i,c.getX(i)*a*(1-shade)+glow,c.getY(i)*a*(1-.81*shade)+.49*glow,c.getZ(i)*(a+.038*border)*(1-.52*shade)+.125*glow)
+ }
+ // The software rasterizer samples the first vertex of each pair of triangles.
+ // Both path builders emit consecutive quads in ascending vertex order.
+ if(!gl){
+  const idx=floor.geometry.index.array,rgb=c.array
+  for(let j=0;j<idx.length;j+=6){
+   const u=3*idx[j],v=3*idx[j+1],w=3*idx[j+2],t=3*idx[j+5]
+   for(let k=0;k<3;k++)rgb[u+k]=.25*(rgb[u+k]+rgb[v+k]+rgb[w+k]+rgb[t+k])
+  }
+ }
+}
 function daylight221(groups){
  const N=192,tops=new Float32Array(N*N).fill(-100),tint=new T.Color()
  for(const {lit,arr} of groups.values())if(!lit){
@@ -1732,6 +1844,7 @@ function daylight221(groups){
 function flush(){
  finishForks8()
  daylight221(batch)
+ pathLight25()
  for(const {g,lit,sample=-1,arr} of batch.values()){
  let m=new T.InstancedMesh(g,lit?luminous:sample<0?mat:stampMaterial(new T.MeshStandardMaterial(),sample),arr.length)
  arr.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(c))})
@@ -2073,6 +2186,18 @@ function lamp(x,z){
  cyl(navy,x,3.95,z,.57,.32,.18,4)
 }
 function setting(){
+ // Replace the hidden sides and bottoms of paving boxes with the same
+ // triangle count on the walking surface. Keep the slab joints and tint.
+ const pathP=[],pathC=[],pathI=[],stone=new T.Color()
+ function paving(color,x,y,z,w,h,d){
+  stone.set(color)
+  for(let j=0;j<=2;j++)for(let i=0;i<=3;i++){
+   const k=pathP.length/3
+   pathP.push(x+w*(i/3-.5),y+h/2,z+d*(j*.5-.5))
+   pathC.push(stone.r,stone.g,stone.b)
+   if(i&&j)pathI.push(k-5,k-1,k,k-5,k,k-4)
+  }
+ }
  const c=colors[route]
 
  terrain6(idx,route===2)
@@ -2097,12 +2222,13 @@ function setting(){
  lookout23(center,idx%2?-1:1,4.65,route===1?6.24:6.72)
  const gap24=(s,z,r)=>sc.userData.decks24.some(b=>s===b.side&&Math.abs(z-b.center)<r)
  for(let j=start;j<68;j+=2){
- for(let s of [-1,0,1])box(pick(night?[0x46547b,0x516087,0x4d5a79]:route===2?[0xc79a7b,0xc49171,0xd6a88e]:[0xe9d9bd,0xe5d2b9,0xeedfc9,0xe1cdb2]),s*3,-.036,j+1,2.988,.105,1.98)
+ for(let s of [-1,0,1])paving(pick(night?[0x46547b,0x516087,0x4d5a79]:route===2?[0xc79a7b,0xc49171,0xd6a88e]:[0xe9d9bd,0xe5d2b9,0xeedfc9,0xe1cdb2]),s*3,-.036,j+1,2.988,.105,1.98)
  for(let s of [-1,1]){
  if(!gap24(s,j+1,2.81))box(0x94836c,s*4.65,.052,j+1,.29,.19,1.97)
  box(night?0x2d675d:route===2?0xb4a048:0x95b852,s*9,.02,j+1,8.4,.06,2.02)
  if(j%6===start%6&&(!gap24(s,j+1,4.01))){for(let k=0;k<3;k++)ball(pick(night?[0x286066,0x338079]:[0x68993c,0x82ac47,0x99be56]),s*(5.5+rnd()),.34,j+k,1,.61,1.47)}
  }}
+ sc.userData.pathLight25=facets(pathP,pathC,pathI,false,10)
  for(let s of [-1,1]){
  for(let j=0;j<8;j++){
  let z=start+4+j*7
@@ -2402,13 +2528,23 @@ const btn=(id,c,k,t='')=>'<button type="button" id="'+id+'" class="'+c+'" title=
 let records={},canSave=true,lastPic='',lastScore=0
 const key='plomus-seoul-walks-01'
 try{records=JSON.parse(localStorage.getItem(key)||'{}')||{};records=Object.fromEntries(stops.map((_,i)=>[i,records[i]]).filter(([i,r])=>r&&[1,2,3].includes(r.score)&&validPhoto(r.pic)));if(!localStorage.getItem(key))localStorage.setItem(key,'{}')}catch{records={};canSave=false}
-function store(){try{localStorage.setItem(key,JSON.stringify(records))}catch{canSave=false}}
+// KW-W5. Merge valid photos from another tab before saving.
+function refreshAlbumW5(active=-1){
+ const other=JSON.parse(localStorage.getItem(key)||'{}')
+ for(let n=0;n<stops.length;n++){
+  const p=other?.[n],prior=records[n]
+  if(!p||![1,2,3].includes(p.score)||!validPhoto(p.pic))continue
+  if(!prior||p.score>prior.score||(n!==active&&p.score===prior.score))records[n]={score:p.score,pic:p.pic}
+ }
+}
+function store(active=-1){try{refreshAlbumW5(active);localStorage.setItem(key,JSON.stringify(records))}catch{canSave=false}}
 const count=r=>stops.filter((a,i)=>(r===undefined||Math.floor(i/3)===r)&&records[i]).length
 const routeIcon=r=>icon(['gate','house','tower','wave'][r])
 const totalPhotos=()=>count()+maps.reduce((n,_,i)=>n+readTrip(i).pics.filter(validPhoto).length,0)
 const book=()=>'<button class="pill" id="book">'+icon('book')+''+L(27)+' <b>'+totalPhotos()+'/27</b></button>'
 function bind(id,fn){let e=document.getElementById(id);if(e)e.onclick=fn}
-function clean(){freeLens=false;glassZoom=1;cam.zoom=1;drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;dirty=true}
+let stickOwnerW5=null
+function clean(){stickOwnerW5=null;freeLens=false;glassZoom=1;cam.zoom=1;drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;dirty=true}
 function home(r=route){
  sky.style.filter='';cv.style.filter=''
  clean();mode='home';document.body.className='';makeScene(r*3+(r>=2?2:0))
@@ -2462,10 +2598,15 @@ function start(i){
 }
 function renderWalk(){
  ui.innerHTML=top()+'<div id="tag" class="tag"></div><div class="hint" id="hint"></div><div class="nav"><div class="stick" id="stick"><i style="top:2px">⌃</i><i style="bottom:2px;transform:rotate(180deg)">⌃</i><i style="left:8px">‹</i><i style="right:8px">›</i><b id="knob"></b></div><button class="pill" id="auto"></button></div>'
- ui.insertAdjacentHTML('beforeend','<button class="peek6" id="peek6">'+L6('현장 자료','Field notes','現地資料','实景资料')+'</button>');bind('peek6',()=>{auto=false;pressed={};joy=[0,0];updateAuto();fieldPanel6(idx,true)});common();updateAuto();installLens();bind('auto',()=>{auto=!auto;look=head=0;updateAuto()})
+ ui.insertAdjacentHTML('beforeend','<button class="peek6" id="peek6">'+L6('현장 자료','Field notes','現地資料','实景资料')+'</button>');bind('peek6',()=>{pauseTrip();fieldPanel6(idx,true)});common();updateAuto();installLens();bind('auto',()=>{auto=!auto;look=head=0;updateAuto()})
  const stick=$('#stick')
- function move(e){if(!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,k=Math.max(1,Math.hypot(x,y)/39);joy=[x/k/39,y/k/39];$('#knob').style.transform='translate('+x/k+'px,'+y/k+'px)'}
- stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e)};stick.onpointermove=move;stick.onlostpointercapture=()=>{joy=[0,0];if($('#knob'))$('#knob').style.transform='none'}
+ function move(e){if(stickOwnerW5!==e.pointerId||!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,k=Math.max(1,Math.hypot(x,y)/39);joy=[x/k/39,y/k/39];$('#knob').style.transform='translate('+x/k+'px,'+y/k+'px)'}
+ stick.onpointerdown=e=>{if(stickOwnerW5!=null)return;stick.setPointerCapture(e.pointerId);stickOwnerW5=e.pointerId;move(e)}
+ stick.onpointermove=move
+ stick.onpointercancel=stick.onpointerup=stick.onlostpointercapture=e=>{
+  if(stickOwnerW5!==e?.pointerId)return
+  stickOwnerW5=null;joy=[0,0];if($('#knob'))$('#knob').style.transform='none'
+ }
 }
 function updateAuto(){let b=$('#auto');b.classList.toggle('auto',auto);b.innerHTML=icon('walk')+(auto?L(62):L(63))}
 let drag=null
@@ -2537,7 +2678,7 @@ function snap(){
  c.fillStyle='#fff9ed';c.fillRect(0,photo.height-90,photo.width,90);c.fillStyle='#18344a';c.font='bold 33px sans-serif';c.fillText(stops[idx][0],28,photo.height-34,photo.width-336)
  c.textAlign='right';c.font='bold 18px sans-serif';c.fillText('PLOMUS   /   SEOUL   '+String(idx+1).padStart(2,'0'),photo.width-30,photo.height-36)
  lastPic=photo.toDataURL('image/jpeg',.92);let small=document.createElement('canvas');small.width=540;small.height=Math.round(photo.height*540/photo.width);small.getContext('2d').drawImage(photo,0,0,small.width,small.height)
- if(!records[idx]||records[idx].score<=lastScore){records[idx]={score:lastScore,pic:small.toDataURL('image/jpeg',.84)};store()}
+ if(!records[idx]||records[idx].score<=lastScore){records[idx]={score:lastScore,pic:small.toDataURL('image/jpeg',.84)};store(idx)}
  mode='result';ui.innerHTML='';modal('<div class="spread"><div class="kicker">'+(count()===12?''+L(51)+'!':count(route)===3?routes[route]+' '+L(79)+'':routes[route]+' · '+L(80)+'')+'</div><div class="stars">'+stars(lastScore)+'</div></div><h2>'+stops[idx][0]+'</h2><img alt="'+L(81)+'" src="'+lastPic+'"><p>'+stops[idx][1]+'</p><div class="note">'+L(82)+' '+(got?L(83):L(84))+'　·　'+(perfect?L(85):L(86))+(canSave?'':'<br>'+L(87)+'')+'</div><button class="go" id="next">'+(idx%3===2?L(60):L(88))+icon('go')+'</button><div class="row sub"><button id="retry">'+L(89)+'</button><button id="save">'+icon('save')+''+L(58)+'</button><button id="all">'+L(90)+'</button></div>')
  ui.insertAdjacentHTML('beforeend','<div class="flash"></div>')
  bind('next',()=>idx%3===2?home((route+1)%4):start(idx+1));bind('retry',()=>start(idx));bind('save',()=>download(idx,lastPic));bind('all',()=>{home();album()})
@@ -2556,7 +2697,7 @@ window.onkeydown=e=>{if(inspecting6||running6)return;
  if(mode==='shot'&&e.code==='Space'){e.preventDefault();snap();return}
  if(mode==='walk'){if(e.code==='KeyR'){look=head=0;dirty=true}if(e.code==='KeyV')toggleCam();if(e.code==='KeyF')$('#auto').click();pressed[e.code]=true}
 }
-window.onkeyup=e=>delete pressed[e.code];window.onblur=()=>{pressed={};joy=[0,0];drag=null}
+window.onkeyup=e=>delete pressed[e.code];window.onblur=()=>{if(!cityMode)pauseTrip();else{pressed={};joy=[0,0];drag=null;dragStart=null}}
 let freeLens=false,glassZoom=1
 const photoCopy=[['풍경 촬영','Scenic camera','風景撮影','风景拍摄'],['사진 저장','Save photo','写真を保存','保存照片'],['JPEG 내려받기','Download JPEG','JPEGを保存','下载 JPEG'],['휴대폰에서는 사진을 길게 눌러 저장할 수 있어요.','On mobile, press and hold the photo to save it.','スマホでは写真を長押しして保存できます。','在手机上长按照片即可保存。']]
 function installLens(){
@@ -3628,6 +3769,7 @@ function passport(tab){
  bind('passAlbum',()=>{closeModal();album()})
 }
 function pauseTrip(){
+ stickOwnerW5=null
  pressed={};drag=null;joy=[0,0];hold=0;dragStart=null
  if(cityMode){running=false;saveTrip();if(!cityPanel)cityReadout()}
  if(mode==='mission'){auto=false;buttonText()}
@@ -3635,6 +3777,7 @@ function pauseTrip(){
  if($('#knob'))$('#knob').style.transform='none'
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseTrip();else{prev=performance.now();dirty=true}})
+window.addEventListener('pagehide',pauseTrip)
 window.addEventListener('pageshow',()=>{prev=performance.now();dirty=true})
 // Let the first page finish its asset requests before starting offline storage.
 function offlineL1(){
