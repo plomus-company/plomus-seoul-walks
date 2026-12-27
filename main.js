@@ -2421,16 +2421,31 @@ function renderShot(){
  zoomBtn.onclick=()=>{zoom=zoom===1?1.35:zoom===1.35?.84:1;zoomBtn.textContent=zoom+'×';dirty=true}
 }
 function download(i,pic){let link=document.createElement('a');link.download='Seoul-'+(i+1)+'.jpg';link.href=pic;link.click()}
+// P3 framing. Older passport readers check the exact JPEG dimensions.
+// Fit the whole view above the caption within each supported postcard size.
+function fitPassportView3(ctx,src,w,h,skyColors){
+ const scale=Math.min(w/src.width,h/src.height)
+ const width=src.width*scale,height=src.height*scale
+ const left=(w-width)/2,top=(h-height)/2
+ ctx.fillStyle='#102d39';ctx.fillRect(0,0,w,h)
+ if(skyColors){
+  const gradient=ctx.createLinearGradient(0,top,0,top+height)
+  gradient.addColorStop(0,skyColors[0]);gradient.addColorStop(.62,skyColors[1])
+  ctx.filter=sky.style.filter||'none';ctx.fillStyle=gradient;ctx.fillRect(left,top,width,height)
+ }
+ ctx.filter=src.style?.filter||'none'
+ ctx.drawImage(src,left,top,width,height)
+ ctx.filter='none'
+}
 function snap(){
  if(mode!=='shot'||overlay)return
  let perfect=Math.abs(cos(phase))<=.26;lastScore=1+Number(got)+Number(perfect)
  camera();draw()
- let photo=document.createElement('canvas');photo.width=960;photo.height=710
- let c=photo.getContext('2d'),bg=c.createLinearGradient(0,0,0,620);bg.addColorStop(0,colors[route][0]);bg.addColorStop(.62,colors[route][1])
- c.fillStyle=bg;c.fillRect(0,0,960,620)
- let rw=Math.min(cv.width,cv.height*960/620),rh=rw*620/960
- if(cam.aspect<1){photo.width=720;photo.height=960;bg=c.createLinearGradient(0,0,0,870);bg.addColorStop(0,colors[route][0]);bg.addColorStop(.62,colors[route][1]);c.fillStyle=bg;c.fillRect(0,0,720,870);rw=Math.min(cv.width,cv.height*720/870);rh=rw*870/720}
- c.filter=cv.style.filter||'none';c.drawImage(cv,(cv.width-rw)/2,(cv.height-rh)/2,rw,rh,0,0,photo.width,photo.height-90);c.filter="none"
+ const photo=document.createElement('canvas')
+ const portrait=cv.width<cv.height
+ photo.width=portrait?720:960;photo.height=portrait?960:710
+ const c=photo.getContext('2d')
+ fitPassportView3(c,cv,photo.width,photo.height-90,colors[route])
  c.fillStyle='#fff9ed';c.fillRect(0,photo.height-90,photo.width,90);c.fillStyle='#18344a';c.font='bold 33px sans-serif';c.fillText(stops[idx][0],28,photo.height-34,photo.width-336)
  c.textAlign='right';c.font='bold 18px sans-serif';c.fillText('PLOMUS   /   SEOUL   '+String(idx+1).padStart(2,'0'),photo.width-30,photo.height-36)
  lastPic=photo.toDataURL('image/jpeg',.92);let small=document.createElement('canvas');small.width=540;small.height=Math.round(photo.height*540/photo.width);small.getContext('2d').drawImage(photo,0,0,small.width,small.height)
@@ -3096,8 +3111,7 @@ function takePic(){
  let shot=document.createElement('canvas'),src=gl?cv:$('#fallback')
  shot.width=innerWidth<innerHeight?570:870;shot.height=innerWidth<innerHeight?720:540
  let q=shot.getContext('2d'),w=shot.width,h=shot.height-68
- let k=Math.max(w/src.width,h/src.height)
- q.drawImage(src,(w-src.width*k)/2,(h-src.height*k)/2,src.width*k,src.height*k)
+ fitPassportView3(q,src,w,h)
  q.fillStyle='#fff9ed';q.fillRect(0,h,w,68);q.fillStyle='#1b3742';q.font='bold 22px sans-serif';q.fillText(names[i],16,h+28,w-32)
  q.font='13px sans-serif';q.fillText('PLOMUS  /  '+codes[zone]+'    '+Math.round(stageD[i])+' m     © OpenStreetMap contributors · ODbL · Mapzen',16,h+52)
  const url=shot.toDataURL('image/jpeg',.86)
