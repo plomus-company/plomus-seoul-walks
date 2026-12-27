@@ -195,7 +195,7 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={build:'KW2.2-POV',view:'first-person',steady:steadyPOV,startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
+   report8={build:'KW2.2.1-POV',view:'first-person',steady:steadyPOV,startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
     navigationMs:performance.getEntriesByType?.('navigation')[0]?.domContentLoadedEventEnd||null}
    lastKey7=key;last6=format7(r,course,size)
@@ -355,7 +355,10 @@ function resolutionRatio(gpu,w,h){
  return Math.min(gpu?Math.min(devicePixelRatio,[1,1.5,2][budget.tier]):1,Math.sqrt(cap/(w*h)))
 }
 // Resolution steps have separate downgrade and recovery windows to avoid oscillation.
-function sampleBudget(now,ms){
+function sampleBudget(now,ms,idle=false){
+ // A still view intentionally redraws at reduced cadence. Do not count that
+ // gap as a missed frame, or upshift based on a cheap idle pass.
+ if(idle){budget.last=0;budget.fast=budget.slow=0;return}
  const dt=now-budget.last;budget.last=now
  if(running6||budget.mode||dt<=0||document.hidden)return
  if(dt>260&&ms<42){budget.slow=budget.fast=0;return}
@@ -664,7 +667,7 @@ function drawWithBudget(world,camera,drawScene){
  if(world===sc&&mode==='walk'&&timing21.requested!=null&&!running6){
   timing21.firstWalkMs=Math.round(performance.now()-timing21.requested);timing21.requested=null
  }
- if(start)sampleBudget(start,performance.now()-start)
+ if(start)sampleBudget(start,performance.now()-start,world===sc&&mode==='walk'&&!walking)
 }
 function qualityControl(button,languageIndex=0){
  if(!button)return
@@ -678,7 +681,7 @@ function qualityControl(button,languageIndex=0){
  }
  paint()
 }
-function buildSurface(k,src){
+function buildSurface(k,src,backend='both'){
  const values=new Uint8Array(65536),levels=[]
  let mean=0
  for(let i=0,p=0;i<65536;i++,p+=4){const v=(src[p]*3+src[p+1]*4+src[p+2])>>3;mean+=v;values[i]=v}
@@ -686,7 +689,7 @@ function buildSurface(k,src){
  const amp=[.96,.83,.84,.84,.99,.9,.97,.97,1,.84,.78,.87,1,.89,.86,.84][k]
  for(let i=0;i<65536;i++)values[i]=Math.max(46,Math.min(238,135+(values[i]-mean)*amp*147/Math.max(80,mean)))
  levels.push(values)
- for(let n=256;n>16;n/=2){
+ if(backend!=='gpu')for(let n=256;n>16;n/=2){
   const last=levels.at(-1),next=new Uint8Array(n*n/4)
   for(let i=0;i<next.length;i++){
    const j=(Math.floor(i/(n/2))*n+i%(n/2))*2
@@ -694,7 +697,7 @@ function buildSurface(k,src){
   }
   levels.push(next)
  }
- return {src,mean,levels}
+ return {src:backend==='cpu'?null:src,mean,levels,backend}
 }
 function readSurfaces(){
  if(typeof Image==='undefined')return
@@ -704,7 +707,7 @@ function readSurfaces(){
   const q=c.getContext('2d',{willReadFrequently:true}),w=image.naturalWidth/4,h=image.naturalHeight/4
   for(let k=0;k<16;k++){
    q.drawImage(image,(k%4)*w+4,(k>>2)*h+4,w-8,h-8,0,0,256,256)
-   surfaceTiles[k]=buildSurface(k,q.getImageData(0,0,256,256).data)
+   surfaceTiles[k]=buildSurface(k,q.getImageData(0,0,256,256).data,gl?'gpu':'cpu')
   }
   dirty=true
  }
@@ -715,7 +718,10 @@ function stampMaterial(m,index){
  if(index<0||!gl||!surfaceTiles[index]||m.userData.bound)return m
  let tex=textureCache.get(index)
  if(!tex){
-  const {src,levels}=surfaceTiles[index],out=new Uint8Array(src.length)
+  const tile=surfaceTiles[index],{src,levels}=tile
+  // The WebGL path retains its upload pixels for context restoration.
+  // Reuse this buffer instead of keeping an additional decoded RGBA copy.
+  const out=tile.backend==='gpu'?new Uint8Array(src.buffer,src.byteOffset,src.length):new Uint8Array(src.length)
   for(let k=0;k<65536;k++){
    const p=k*4,mean=(src[p]+src[p+1]+src[p+2])/3
    for(let j=0;j<3;j++)out[p+j]=Math.max(22,Math.min(255,182+(levels[0][k]-135)*1.11+(src[p+j]-mean)*(index>=12?.17:.46)))
@@ -726,7 +732,9 @@ function stampMaterial(m,index){
   tex.userData.shared=true;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
   tex.anisotropy=Math.min(gl.capabilities.getMaxAnisotropy(),mobileView()?2:4);tex.needsUpdate=true;textureCache.set(index,tex)
  }
- m.map=tex;m.userData.bound=true;m.color.multiplyScalar(1.93)
+ if(!m.userData.coloured221){m.color.multiplyScalar(1.93);m.userData.coloured221=true}
+ m.map=tex;m.userData.bound=true;m.userData.detail221=budget.tier===0
+ if(m.isMeshStandardMaterial){m.bumpMap=null;m.roughnessMap=null}
  m.roughness=[.78,.66,.93,.93,.84,.83,.82,.65,.58,.94,.23,.21,.6,.82,.58,.95][index]
  if(m.isMeshStandardMaterial){
   m.metalness=index===10?.27:index===11?.16:0
@@ -735,15 +743,13 @@ function stampMaterial(m,index){
   // shared linear-space texture is derived per material, never per object.
   if(budget.tier>0&&[0,1,4,5,6,7,8].includes(index)){
    if(!tex.userData.micro22){
-    const luminance=surfaceTiles[index].levels[0],data=new Uint8Array(128*128)
+    const luminance=surfaceTiles[index].levels[0],rg=new Uint8Array(128*128*2)
     for(let y=0;y<128;y++)for(let x=0;x<128;x++){
      const i=y*512+2*x
      const value=(luminance[i]+luminance[i+1]+luminance[i+256]+luminance[i+257])*.25
-     data[y*128+x]=Math.min(255,Math.max(110,218+(135-value)*.86))
+     rg[(y*128+x)*2+1]=Math.min(255,Math.max(110,218+(135-value)*.86))
     }
     // Three uses the green channel for roughness, so supply RG data.
-    const rg=new Uint8Array(data.length*2)
-    for(let i=0;i<data.length;i++)rg[2*i+1]=data[i]
     const rough=new T.DataTexture(rg,128,128,T.RGFormat)
     rough.flipY=true;rough.wrapS=rough.wrapT=T.RepeatWrapping;rough.generateMipmaps=true
     rough.minFilter=T.LinearMipmapLinearFilter;rough.magFilter=T.LinearFilter
@@ -801,19 +807,32 @@ function prepareSurfaces(world,camera){
  if(!gl)return
  if(world===sc&&!world.userData.ground21)groupGround21(world)
  if(!world.userData.crownGroups)groupCrowns(world)
- if(surfaceTiles.length===16&&!world.userData.pbrReady){
-  world.traverse(o=>{let m=o.material;if(m?.userData?.sample>=0)stampMaterial(m,m.userData.sample)})
-  world.userData.pbrReady=true
+ const eco=budget.tier===0
+ if(surfaceTiles.length===16&&world.userData.eco221!==eco){
+  const seen=new Set()
+  world.traverse(o=>{
+   const m=o.material
+   if(!(m?.userData?.sample>=0)||seen.has(m))return
+   seen.add(m)
+   if(m.isMeshStandardMaterial&&m.userData.sample!==11&&m.userData.sample!==10&&m.userData.detail221!==eco){
+    m.userData.bound=false;m.userData.detail221=eco
+   }
+   stampMaterial(m,m.userData.sample)
+  })
+  world.userData.eco221=eco
  }
  if(world.userData.crownGroups.length){
   camera.updateMatrixWorld()
+  const last=world.userData.crownView221??={pose:new T.Matrix4(),projection:new T.Matrix4()}
+  if(last.tier===budget.tier&&last.pose.equals(camera.matrixWorld)&&last.projection.equals(camera.projectionMatrix))return
+  last.tier=budget.tier;last.pose.copy(camera.matrixWorld);last.projection.copy(camera.projectionMatrix)
   forestFrustum.setFromProjectionMatrix(forestView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(let {items,mesh} of world.userData.crownGroups){
    let n=0
    for(let s of items){
     forestSphere.center.copy(s.position);forestSphere.radius=Math.max(s.scale.x,s.scale.y)*.74
     if(!forestFrustum.intersectsSphere(forestSphere))continue
-    if(!budget.tier&&s.position.distanceToSquared(camera.position)>2600&&n%2===1&&s.id%2)continue
+    if(!budget.tier&&s.position.distanceToSquared(camera.position)>2600&&s.id%2)continue
     mesh.setMatrixAt(n++,forestMatrix.compose(s.position,camera.quaternion,s.scale))
    }
    mesh.count=n;mesh.frustumCulled=false
@@ -902,8 +921,57 @@ function shape(g,c,x,y,z,w=1,h=1,d=1,ry=0,rz=0,rx=0,parent=null,lit=false){
 function box(c,x,y,z,w,h,d,ry=0,rz=0,rx=0,p=null,l=false){return shape(cube,c,x,y,z,w,h,d,ry,rz,rx,p,l)}
 function ball(c,x,y,z,w,h,d,p=null,l=false){return shape(soft?oct:orb,c,x,y,z,w,h,d,0,0,0,p,l)}
 function cyl(c,x,y,z,r,h,k=1,n=10,p=null,l=false){shape(geo('c'+k+','+n,()=>new T.CylinderGeometry(k,1,1,n)),c,x,y,z,r,h,r,0,0,0,p,l)}
+// Approximate skylight blocked by nearby structures. Bake only at scene creation,
+// before indexing immutable instance colours. Each cell covers 0.5 m of the walk.
+function daylight221(groups){
+ const N=192,tops=new Float32Array(N*N).fill(-100),tint=new T.Color()
+ for(const {lit,arr} of groups.values())if(!lit){
+  for(const [tr] of arr){
+   const a=tr.elements,rx=Math.abs(a[0])+Math.abs(a[4])+Math.abs(a[8]),
+   ry=Math.abs(a[1])+Math.abs(a[5])+Math.abs(a[9]),rz=Math.abs(a[2])+Math.abs(a[6])+Math.abs(a[10])
+   if(ry<.34||rx*rz<.09||rx>26||rz>26)continue
+   const x=N/2+2*a[12],z=48+2*a[14],top=a[13]+.50*ry
+   const x0=Math.max(0,Math.round(x-rx)),x1=Math.min(N-1,Math.round(x+rx))
+   const z0=Math.max(0,Math.round(z-rz)),z1=Math.min(N-1,Math.round(z+rz))
+   for(let v=z0;v<=z1;v++)for(let u=x0;u<=x1;u++){
+    const j=v*N+u;if(top>tops[j])tops[j]=top
+   }
+  }
+ }
+ function amount(x,y,z){
+  x=Math.round(x*2)+N/2;z=Math.round(z*2)+48
+  if(x<5||z<5||x>=N-5||z>=N-5)return 0
+  const i=z*N+x
+  let sky=0
+  for(let k=0;k<8;k++){
+   const step=k===0?1:k===1?-1:k===2?N:k===3?-N:k===4?N+1:k===5?N-1:k===6?1-N:-1-N
+   const rise=Math.max(0,tops[i+step*2]-y-.18,(tops[i+step*5]-y-.18)*.45)
+   sky+=rise/(rise+1.35)
+  }
+  return .061*sky
+ }
+ for(const mesh of sc.children){
+  if(mesh.userData.surface===undefined||mesh.userData.surface===21||mesh.material.isMeshBasicMaterial||mesh.userData.terrain6!==undefined)continue
+  const {position:p,color:c}=mesh.geometry.attributes
+  if(!c)continue
+  for(let j=0;j<p.count;j++){
+   const shade=amount(p.getX(j),p.getY(j),p.getZ(j))
+   c.setXYZ(j,c.getX(j)*(1-shade),c.getY(j)*(1-.90*shade),c.getZ(j)*(1-.71*shade))
+  }
+ }
+ for(const {lit,arr} of groups.values())if(!lit){
+  for(const item of arr){
+   const a=item[0].elements,s=amount(a[12],a[13]+.48*Math.abs(a[5]),a[14])
+   if(s>.006){
+    tint.set(item[1]);tint.r*=1-s;tint.g*=1-.90*s;tint.b*=1-.71*s
+    item[1]=tint.getHex()
+   }
+  }
+ }
+}
 function flush(){
  finishForks8()
+ daylight221(batch)
  for(const {g,lit,sample=-1,arr} of batch.values()){
  let m=new T.InstancedMesh(g,lit?luminous:sample<0?mat:stampMaterial(new T.MeshStandardMaterial(),sample),arr.length)
  arr.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(c))})
@@ -1396,7 +1464,15 @@ function raster(a,b,c,color,w,h,texture){
     continue
    }
    const zTex=1/d,u0=((u*ua+q*ub+uc)*zTex+8388608)&mask,v0=((u*va+q*vb+vc)*zTex+8388608)&mask
-   const f=(buf[v0*sz+u0]*3+118)>>2
+   let luma=buf[v0*sz+u0]
+   // Bilinear filtering for the closest surfaces. Leave Eco on a single fetch.
+   if(budget.tier&&d>.105){
+    const U=(u*ua+q*ub+uc)*zTex,V=(u*va+q*vb+vc)*zTex
+    const fx=U-Math.floor(U),fy=V-Math.floor(V),u1=(u0+1)&mask,v1=(v0+1)&mask
+    const low=buf[v1*sz+u0]
+    luma=(luma+(buf[v0*sz+u1]-luma)*fx)*(1-fy)+(low+(buf[v1*sz+u1]-low)*fx)*fy
+   }
+   const f=(luma*3+118)>>2
    pixels[k]=0xff000000|Math.min(255,red*f>>7)|(Math.min(255,green*f>>7)<<8)|(Math.min(255,blue*f>>7)<<16)
   }
  }
@@ -1410,6 +1486,9 @@ const channel7=c=>transfer7[Math.min(8192,Math.max(0,Math.round(8192*c)))]
 function painter(){
  const w=cv.width,h=cv.height,pv=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),world=new T.Matrix4(),m=new T.Matrix4(),col=new T.Color(),pt=new T.Vector4(),normal=v(0,0,0),sun=v(-.6,.76,-.23),fog=sc.fog.color
  if(!frame||frame.width!==w||frame.height!==h){frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h)}
+ const key=sc.userData.air8?.sun
+ if(key)sun.subVectors(key.position,key.target.position).normalize()
+ const density=sc.fog.density||.008
  pixels.fill(0);depth.fill(0);sc.updateMatrixWorld()
  const frustum=new T.Frustum().setFromProjectionMatrix(pv),bound=new T.Sphere(),tint=new T.Color()
  const clip=(p,q)=>{
@@ -1451,7 +1530,8 @@ function painter(){
  if(rgb)tint.fromBufferAttribute(rgb,id);else tint.copy(col)
  if(!obj.material.isMeshBasicMaterial){const warmth=Math.max(0,dot)
   tint.r*=.96+.13*warmth;tint.b*=1.08-.14*warmth}
- tint.multiplyScalar(light).lerp(fog,Math.min(.83,z*z*.000056))
+ const mist=z*z*density*density
+ tint.multiplyScalar(light).lerp(fog,Math.min(.94,mist/(1+.65*mist)))
  const color=0xff000000|(channel7(tint.b)<<16)|(channel7(tint.g)<<8)|channel7(tint.r)
  if(!cut)raster(a,b,c,color,w,h,activeTexture)
  else{
