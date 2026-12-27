@@ -1089,7 +1089,7 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs&&whole.continuous
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={meter:'KW-M1',webPatch:'X6',automatedBrowser:navigator.webdriver===true,attemptId,startedAtMs:wallStart,capturedAtMs:Date.now(),whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
+   report8={meter:'KW-M1',webPatch:'W8',automatedBrowser:navigator.webdriver===true,attemptId,startedAtMs:wallStart,capturedAtMs:Date.now(),whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
     minFps:complete?stable[0].fps:null,slowFrames:valid.reduce((n,r)=>n+r.over50ms,0),
     endToStartFpsRatio:complete&&runs>=6?valid.slice(-3).reduce((n,r)=>n+r.fps,0)/valid.slice(0,3).reduce((n,r)=>n+r.fps,0):null,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
@@ -1776,7 +1776,7 @@ function buildFrame25(){
 
 function buildLookout23(){
  buildFrame25()
- for(const b of sc.userData.decks24)buildStop24(b)
+ for(const b of sc.userData.decks24)if(idx===1)courtBayW8(b);else buildStop24(b)
 }
 function buildStop24({center,side,edge,reach,id}){
  const X=(x,z)=>side*x+(capital6?0:curve(z)),Y=z=>capital6?.017:heightAt(z)
@@ -2147,7 +2147,7 @@ function fieldMeterW6(){
   const segments=intervals.slice(0,Math.min(180,Math.floor(durationMs/10000)+1))
   const manualMs=segments.reduce((a,s)=>a+s.manualMs,0),manualFrames=segments.reduce((a,s)=>a+s.manualFrames,0)
   const manualFps=manualMs>0?manualFrames*1000/manualMs:null
-  report={measurement:'actual-walk',webPatch:'X6',...source,complete,reason,durationMs,wallMs,
+  report={measurement:'actual-walk',webPatch:'W8',...source,complete,reason,durationMs,wallMs,
      startedAtMs:startWall,capturedAtMs:startWall+wallMs,platform:/iPhone/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':'other',
      startup:typeof loadSummaryM1==='function'?loadSummaryM1():null,
      draws:all,movingMs:moved,maxDrawGapMs:maxGap,manualMs,manualFrames,manualFps,segments,
@@ -2998,80 +2998,211 @@ function gate(){
  let sign=new T.Mesh(new T.PlaneGeometry(2.5,.69),new T.MeshBasicMaterial({map:tx,transparent:true}));sign.position.set(0,9.53,2.15);sc.add(sign)
  }else for(let j=-1;j<=1;j++)ball(gold,j*.62,9.53,2.112,.14,.14,.04)
 }
+// W8 · Geunjeongjeon. The field photograph guides the silhouette, not survey
+// coordinates. All gameplay anchors remain on the existing walking plane.
+function courtW8(){
+ // Compress the north edge of this location's elevation model into a
+ // background ridge. No change to the terrain data or walking heights.
+ const g=field6[1],ridge=[]
+ for(let i=0;i<65;i++){
+  let high=0
+  for(let k=0;k<18;k++)high=Math.max(high,g.h[k*65+i])
+  ridge.push(high)
+ }
+ grid3(128,4,(i,j)=>{
+  const k=i>>1,h=(ridge[k]+ridge[Math.min(64,k+1)]+ridge[Math.max(0,k-1)])*.333
+  const t=j/4,x=i-64,texture=.16*sin(i*2.31)+.22*cos(i*1.441)
+  return [x, -1+(2.31+.153*(h-30)+texture)*t,-23-15*t+1.5*sin(i*.72),
+    j<2?0x2e4637:0x244048,.71+.18*sin(i+j*.41)+.07*cos(i*2.34)]
+ })
+ const P=[],C=[],I=[],tint=new T.Color()
+ // Offset the stone joints between adjacent lanes. The centre lane is laid
+ // in longer courses and the surrounding granite has a muted warm patina.
+ function strip(x0,x1,central){
+  let z=2
+  while(z<55){
+   const s=Math.min(55,z+(central?1.52:1.28)+rnd()*.54),a=P.length/3
+   const shade=.84+.19*rnd(),col=central?0xc8c3ba:pick([0xddd1bf,0xe1d7c8,0xe2d8c5,0xd1c6af])
+   const gap=.007+rnd()*.009
+   tint.set(col).multiplyScalar(shade)
+   for(const [x,d] of [[x0+gap,z+gap],[x0+gap,s-gap],[x1-gap,s-gap],[x1-gap,z+gap]]){
+    P.push(x,.0165,d);C.push(tint.r,tint.g,tint.b)
+   }
+   I.push(a,a+1,a+2,a,a+2,a+3);z=s
+  }
+ }
+ box(0x776a5c,0,-.077,28,56,.155,60)
+ for(let k=0;k<3;k++)strip(-1.95+1.3*k,-.65+1.3*k,true)
+ for(let s of [-1,1]){
+  for(let k=0;k<15;k++){
+   const x=1.95+1.41*k
+   strip(s>0?x:-x-1.41,s>0?x+1.41:-x,false)
+  }
+  for(let j=0;j<32;j++){
+   box(j%3?0xb6a78c:0xa49780,s*1.95,.029,3.02+j*1.62,.16,.041,1.59)
+  }
+  // Both ranks stay outside the walkable corridor and its photo bays.
+  for(let n=0;n<12;n++){
+   const x=s*7.66,z=4.58+n*3.68,h=.69-n*.016
+   box(0x867d71,x,.123,z,.64,.212,.57)
+   box(0xc0b6a4,x,.247,z,.66,.064,.59)
+   box(0x9e988b,x,.273+h*.5,z,.334,h,.199)
+   box(0xb9b19e,x,.288+h,z,.299,.061,.168)
+   for(let j=0;j<3;j++)box(0x514b42,x,.274+h*(.38+.175*j),z+.101,.066,.034,.009)
+   // In the CPU view the sun shadow is represented by a thin stone apron.
+   if(soft)box(0x8d816e,x+.23,.020,z-.11,.81,.004,.49,-.23)
+  }
+  // Open red colonnades surround the court without enclosing the aisle.
+  const x=s*22.3
+  box(0x502f29,x+s*3.6,1.39,20.6,.31,2.8,73)
+  box(0x8e8370,x+s*1.2,.135,20.6,4.6,.29,73)
+  box(0x214139,x+s*1.2,2.62,20.6,4.62,.36,73)
+  for(let j=0;j<25;j++){
+   const z=-15+j*3
+   box(0x833328,x,1.46,z,.24,2.51,.264)
+   box(0xc3b399,x,.318,z,.31,.242,.35)
+   box(0x244537,x,2.43,z,.47,.38,.61)
+  }
+  for(let q of [-1,1])box(0x3e464c,x+s*1.6+q*1.64,3.33,20.6,3.54,.18,73,0,-q*.297)
+  box(0x5c6467,x+s*1.6,3.87,20.6,.19,.26,73)
+  box(0x634239,s*17.8,1.21,-12,13.4,2.44,1.4)
+  box(0x364448,s*17.8,2.69,-12,14.2,.64,3.15)
+ }
+ sc.userData.pathLight25=facets(P,C,I,false,10)
+}
+
+function courtBayW8(b){
+ // Retain both journal markers. Two low lantern standards leave the skyline
+ // unobstructed and the same route through the side bay is still playable.
+ const x=b.side*(b.edge+b.reach)/2
+ for(const s of [-1,1]){
+  const z=b.center+s*1.91
+  box(0x837561,x,.126,z,.46,.22,.46)
+  box(0xb3a58a,x,.369,z,.245,.282,.245)
+  box(0x3a4039,x,.562,z,.421,.13,.414)
+  box(b.id?0xffdd93:0xe7dcbf,x,.728,z,.285,.258,.285,0,0,0,null,true)
+  box(0x385249,x,.894,z,.416,.084,.416)
+  box(0x444031,x,.954,z,.236,.064,.236)
+  box(0xd8a247,b.side*(b.edge-.73),.04,b.center+s*.16,.53,.027,.074,s*b.side*.71,0,0,null,true)
+ }
+}
+
+// Curved tile runs meet at the same hips and crest. Keep this a single
+// surface per tier and use existing atlas tiles on mobile and WebGL.
+function courtRoofW8(z,y,w,d,h){
+ const P=[],C=[],I=[],tint=new T.Color(),seg=soft?84:108,rows=7
+ const corners=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]]
+ for(let s=0;s<4;s++){
+  const count=s%2?seg:18
+  for(let k=0;k<=rows;k++)for(let j=0;j<=count;j++){
+   const q=k/rows,f=j/count,u=lerp3(corners[s][0],corners[s+1][0],f),v=lerp3(corners[s][1],corners[s+1][1],f)
+   const x=w*u*(.5-.272*Math.min(1,q*1.42)),a=d*.5*v*(1-q)
+   const crown=.67*(u*v)**4*(1-q)**2+.21*u**6*q
+   const cap=j%2===0,raised=j>0&&j<count&&s%2?(.06*(cap?1:-.35))*(1-q*q):0
+   const n=P.length/3
+   P.push(x,y+crown+h*q**1.55+raised,z+a)
+   tint.set(cap?0x777e82:0x2e3742).multiplyScalar(.85+.14*sin(.7*j+q))
+   C.push(tint.r,tint.g,tint.b)
+   if(k&&j)I.push(n-count-2,n-1,n,n-count-2,n,n-count-1)
+  }
+ }
+ facets(P,C,I,false,18).castShadow=true
+ for(let j=0;j<20;j++){
+  const u=(j-9.5)/10
+  box(0x5b6266,w*.228*u,y+h+.049+.21*u**6,z,w*.024,.166,.313,0,.263*u**5)
+ }
+ for(const s of [-1,1]){
+  box(0x3e4648,s*w*.229,y+h+.33,z,.226,.477,.33,0,-s*.25)
+  for(let i=0;i<4;i++)ball(0x41494d,s*w*(.402+.026*i),y+.398+i*.115,z+.495*d,.079,.129,.109)
+ }
+ box(0x16372f,0,y-.26,z,w*.91,.47,d*.88)
+ for(let j=0;j<42;j++){
+  const u=(j-20.5)/21,x=w*.5*u,rise=.67*u**4,slope=Math.atan(5.36*u**3/w)
+  box(0x285348,x,y-.131+rise,z+d*.47,w/40,.236,d*.124,0,slope)
+  box(0xc5b690,x,y-.045+rise,z+d*.527,w/41,.056,d*.036,0,slope)
+  box(0xac6345,x,y-.163+rise,z+d*.533,.149,.137,.062,0,slope)
+  box(0x214035,x,y-.352+rise,z+d*.443,w/40,.211,d*.137,0,slope)
+  box(0x816441,x,y-.228+rise,z+d*.52,.246,.032,.14,0,slope)
+ }
+}
+
+const hallCentreW8=-6.75
+function throneCourtW8(){
+ const z=hallCentreW8,stone=0xc1b49d
+ for(let tier=0;tier<2;tier++){
+  const level=tier*1.09,front=1.46-tier*2.24,w=27.9-tier*4.26
+  box(0xa39a89,0,level+.52,z,w,1.04,2*(front-z))
+  box(stone,0,level+1.018,z,w+.21,.146,2*(front-z)+.28)
+  for(let j=0;j<6;j++){
+   const a=front+(5.5-j)*.356
+   box(j%2?0xb1a896:0xc9bda8,0,level+.091+j*.1815,a,3.24,.1815,.366)
+   box(0xdbd1bf,0,level+.165+j*.1815,a+.18,3.24,.032,.028)
+  }
+  const pitch=Math.atan2(1.09,2.14)
+  box(0x8f877d,0,level+.71,front+1.07,.823,.12,2.402,0,0,pitch)
+  for(const s of [-1,1]){
+   for(let u of [.421,1.665])box(stone,s*u,level+.79,front+1.07,.139,.24,2.47,0,0,pitch)
+   for(let j=0;j<3;j++){
+    const v=level+.36+j*.493,t=front+2.1-j*1.058
+    box(0xb7ae9c,1.722*s,v,t,.287,.622,.291)
+    ball(0xcebea3,1.722*s,v+.375,t,.178,.21,.194)
+   }
+   const run=w*.5-1.806
+   for(let h of [1.18,1.58])box(h<1.4?0x928c7f:0xd1c7ae,s*(1.806+run*.5),level+h,front,run,.107,.19)
+   for(let k=0;k<=12;k++){
+    const x=s*(1.806+run*k/12)
+    box(0xb8b09d,x,level+1.377,front,.125,.614,.169)
+    ball(0xd1c9b5,x,level+1.702,front,.131,.123,.124)
+    if(k<12)box(0xb0a490,x+s*run/24,level+1.368,front,.109,.324,.102)
+   }
+  }
+ }
+ for(const [base,h,w,d,span,reach,rise] of [[2.18,3.87,13.54,7.2,18.3,10.49,1.95],[6.62,2.19,11.76,5.42,16.62,8.22,2.68]]){
+  const y=base+h,front=z+d*.5
+  hall(0,base,z,w,d,h,5)
+  courtRoofW8(z,y,span,reach,rise)
+  box(0x926a45,0,y-.912,front+.249,w+.315,.054,.25)
+  box(0x28544c,0,y-.787,front+.232,w+.452,.167,.313)
+  for(let j=-5;j<=5;j++){
+   const x=w*j/10
+   box(0x2d5344,x,y-.534,front+.319,.68,.24,.76)
+   box(0x903c2a,x,y-.726,front+.359,.439,.144,.671)
+   box(0xbf9953,x,y-.527,front+.715,.108,.111,.035,0,pi/4)
+  }
+  for(let j=-2;j<=2;j++){
+   const x=w*j/5
+   box(0x304b41,x,base+h*.43,front+.014,w*.163,h*.706,.029)
+   for(let k=-2;k<=2;k++)box(0x617461,x+k*w*.031,base+h*.482,front+.041,.042,h*.586,.042)
+   for(let k=0;k<=2;k++)box(0x55745c,x,base+h*(.31+.15*k),front+.047,w*.159,.042,.041)
+   if(base<3&&j%2===0){
+    box(0x151b1d,x,base+1.03,front+.112,w*.113,1.996,.05)
+    for(const sign of [-1,1])box(0xb0b9b0,x+sign*w*.066,base+1.04,front+.155,.355,1.902,.074)
+    box(0x56402d,x,base+.305,front+.168,w*.108,.096,.069)
+   }
+  }
+ }
+ for(const side of [-1,1]){
+  const x=side*8.6
+  cyl(0x676457,x,2.37,-2.11,.367,.38)
+  cyl(0x43453b,x,2.72,-2.11,.376,.37,1.34)
+  cyl(0x927d5d,x,2.947,-2.11,.513,.088)
+  cyl(0x38433e,x,3.018,-2.11,.464,.061)
+ }
+ if(!soft)label3D('殿 政 勤',0,7.64,z+3.53,2.43,.682,0x192229,0xe4bd7d)
+ else{
+  box(0x172022,0,7.64,z+3.53,2.46,.72,.126)
+  for(let j=-1;j<=1;j++){
+   const x=j*.634
+   box(0xb89857,x,7.64,z+3.62,.061,.352,.034)
+   for(let k of [-1,1])box(0x96733e,x,7.64+k*.091,z+3.619,.291,.039,.021)
+  }
+ }
+}
+
 function palace(i){
  if(!i)return gate()
  if(i===1){
- for(let a=0;a<3;a++)box(0xe4d9c5,0,.32+a*.6,0,20-a*1.45,.63,12-a)
- for(let j=0;j<10;j++)box(0xd9cab2,0,.09+j*.18,9-j*.42,4,.18,1)
- for(let s of [-1,1])for(let a=0;a<6;a++)cyl(0xf1e3cc,s*(2.66+a*1.1),2.25,4.9,.15,1.05)
- // Geunjeongjeon court. Retain the centre aisle and original camera target.
- // Carved stone banisters and sloping centre panel run with the stair pitch.
- const pitch=Math.atan2(1.8,4.2)
- box(0xb2a997,0,1.138,7.11,1.03,.16,4.61,0,0,pitch)
- for(const s of [-1,1]){
-  for(const x of [.507,2.055])box(0xe2d6bd,s*x,1.208,7.11,.145,.227,4.68,0,0,pitch)
-  box(0xe5d9c2,s*5.42,2.534,4.9,5.76,.105,.136)
-  box(0xb3a992,s*5.42,2.015,4.9,5.76,.116,.182)
-  for(let k=0;k<6;k++){
-   const x=s*(2.66+k*1.1)
-   box(0xe8dfc8,x,2.764,4.9,.296,.135,.284,pi/4)
-   if(k<5)box(0xb9af9a,x+s*.55,2.25,4.9,.14,.343,.14,0,pi/4)
-  }
-  for(let k=0;k<5;k++){
-   const z=9-k*.943,h=.24+k*.405
-   box(0xe3d7c3,2.091*s,h+.17,z,.257,.475,.279)
-   ball(0xc5b9a7,2.091*s,h+.43,z,.17,.121,.165)
-   box(0x897e6b,s*.221,h+.174,z,.38,.047,.26,s*.64,0,pitch)
-  }
-  // Bronze vessels at either end of the balustrade.
-  const x=s*7.84
-  cyl(0x554538,x,2.07,4.22,.36,.33)
-  cyl(0x39534b,x,2.401,4.22,.39,.405,1.34)
-  cyl(0xa37844,x,2.656,4.22,.531,.118)
-  cyl(0x293c37,x,2.736,4.22,.451,.059)
- }
- // Layered painted beams and projecting stepped brackets on both storeys.
- for(const [h,w,z] of [[5.68,14.5,3.67],[9.3,11.9,2.82]]){
-  box(0x173930,0,h-.459,z+.14,w+.52,.271,.28)
-  box(0xf2b96a,0,h-.543,z+.29,w+.52,.046,.054)
-  for(let j=-5;j<=5;j++){
-   const x=j*w/10
-   box(0x236558,x,h-.488,z+.38,.671,.237,.74)
-   box(0x973a26,x,h-.672,z+.306,.419,.136,.53)
-   box(0xe7ad54,x,h-.482,z+.761,.122,.122,.033,0,pi/4)
-  }
-  for(let j=-2;j<=2;j++){
-   const x=j*w/5
-   for(let a of [-1,1])box(0x2a4237,x+a*w*.017,h-1.561,z-.022,.053,1.525,.04)
-  }
- }
- if(soft){
-  box(0x132d36,0,8.136,3.23,2.71,.858,.083)
-  for(const s of [-1,1])box(0xddba7c,0,8.136+s*.385,3.278,2.64,.043,.036)
-  for(let k=-1;k<=1;k++){
-   box(0xf5ce87,k*.702,8.136,3.294,.306,.306,.044,0,pi/4)
-   box(0x773a2a,k*.702,8.136,3.322,.165,.165,.024,0,pi/4)
-  }
- }else label3D('勤政殿',0,8.136,3.27,2.71,.858,0x132d36,0xfcd15e)
-
- for(let s of [-1,1]){
-  for(let j=0;j<12;j++){
-   const x=3.86*s,z=12.7+j*2.06
-   box(0xabaa9e,x,.135,z,.55,.205,.41)
-   box(0xd3cfc2,x,.47,z,.36,.54,.19)
-   box(0xe2dac6,x,.77,z,.41,.078,.23)
-   for(let k=0;k<3;k++)box(0x807d72,x,.39+k*.098,z+.098,.071,.036,.01)
-  }
-  box(0xc4b8a2,s*1.51,.054,25,.12,.07,30)
-  for(let n=0;n<19;n++)box(0x917965,s*1.51,.095,11+n*1.53,.12,.008,.035)
-  for(let n=0;n<13;n++){
-   box(0x9e3721,s*13.8,1.66,7+n*3,.31,3.32,.32)
-   box(0x315446,s*13.8,3.05,7+n*3,.51,.38,.72)
-  }
-  box(0x29353b,s*13.8,3.61,25,3.6,.57,39)
-  box(0x43746a,s*13.8,3.27,25,2.96,.17,39)
- }
- hall(0,1.8,0,14.5,7.3,3.8,5);roof(0,5.68,0,18,10,1.5);hall(0,6.6,0,11.9,5.6,2.7,5);roof(0,9.3,0,16,8.5,2)
+  throneCourtW8()
  }else{
  box(0x5fb9bc,0,.055,0,48,.11,23)
  for(let a=0;a<65;a++)box(0xb0e5d6,rnd()*40-20,.13,rnd()*11,rnd()*2+.22,.015,.09)
@@ -3184,14 +3315,15 @@ function setting(){
  let x=j*2.2-65,h=3+rnd()**2*19,z=-31-rnd()*14-(night?14:0)
  box(pick(night?[0x1a2a57,0x233572,0x263a6d]:[0x85708b,0x9b8296,0x626586]),x,h*.5,z,2+rnd()*2.4,h,3)
  for(let a=0;a<(soft?3:11);a++){box(pick([0xffcb78,0xffe0b8,0xe4f7ff]),x+rnd()*1.6-.8,h*rnd(),z+1.54,.66,.26,.03,0,0,0,null,true)}}
- if(!night)for(let j=0;j<16;j++){let x=rnd()*152-76,y=rnd()*14+14,z=-35-rnd()*28
+ if(!night&&idx!==1)for(let j=0;j<16;j++){let x=rnd()*152-76,y=rnd()*14+14,z=-35-rnd()*28
  for(let a=0;a<3;a++)ball(route===2?0xffb994:0xfff7e8,x+a*2,y+.69*sin(a*2),z,3+rnd()*4,.9+rnd(),2,null,true)}
  for(let j=0;j<(night?130:0);j++)ball(0xffddba,rnd()*155-77,9+rnd()*50,-67,.075,.075,.075,null,true)
- ball(route===2?0xffe677:0xfff3c3,23,route===2?19:27,-50,4.6,4.6,4.6,null,true)
+ if(idx!==1)ball(route===2?0xffe677:0xfff3c3,23,route===2?19:27,-50,4.6,4.6,4.6,null,true)
  for(let zz=-61;zz<65;zz+=6)box([0xd3bc97,0xbda883,0x9c8467,0x253555][route],0,-.28,zz,180,.52,6.01)
  let start=night?9:idx===2?12:idx===1?10:idx===5?5:3
  const center=start+7.5+7*Math.round((end+span*.56-start-7.5)/7)
  lookout23(center,idx%2?-1:1,4.65,route===1?6.24:6.72)
+ if(idx===1)return courtW8()
  const gap24=(s,z,r)=>sc.userData.decks24.some(b=>s===b.side&&Math.abs(z-b.center)<r)
  for(let j=start;j<68;j+=2){
  for(let s of [-1,0,1])paving(pick(night?[0x46547b,0x516087,0x4d5a79]:route===2?[0xc79a7b,0xc49171,0xd6a88e]:[0xe9d9bd,0xe5d2b9,0xeedfc9,0xe1cdb2]),s*3,-.036,j+1,2.988,.105,1.98)
@@ -3247,7 +3379,7 @@ function makeScene(i){
  if(sc&&i===idx){dirty=true;return}
  if(sc){sc.traverse(m=>{if(m.isDirectionalLight)m.shadow.dispose();if(m.isInstancedMesh)m.dispose();if(m.material?.map&&!m.material.map.userData.shared)m.material.map.dispose();if(m.material&&m.material!==mat&&m.material!==luminous)m.material.dispose();if(m.geometry&&![...geom.values()].includes(m.geometry))m.geometry.dispose()});mat.dispose();luminous.dispose()}
  idx=i;span=distances[i];route=i>=12?(i===12?0:3):Math.floor(i/3);night=route===3;seed=732+i*286;end=i>=12?0:stops[i][3];sc=new T.Scene();batch=new Map();mat=new T.MeshStandardMaterial({flatShading:true,roughness:.91});luminous=new T.MeshBasicMaterial()
- let c=colors[route];sky.style.background='linear-gradient('+c[0]+','+c[1]+' 62%)';sc.fog=new T.FogExp2(c[3],.011)
+ let c=colors[route];sky.style.background='linear-gradient('+c[0]+','+c[1]+' 62%)';sc.fog=new T.FogExp2(c[3],i===1?.0072:.011)
  sc.add(new T.HemisphereLight(night?0x999dff:0xfff8eb,night?0x7276ac:0xffd6cb,night?1.35:1.84))
  const sun=new T.DirectionalLight(night?0xadc9ff:route===2?0xffce8a:0xfff1d6,night?1.7:2.18);sun.position.set(-26,37,29);sun.target.position.z=10;sc.add(sun,sun.target);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-29,right:29,top:30,bottom:-30,far:105});sun.shadow.normalBias=.036;sun.shadow.bias=-.0002;sun.shadow.mapSize.setScalar(budget.tier===0?512:mobileView()?768:1536)
  if(gl)gl.shadowMap.needsUpdate=true
@@ -3467,7 +3599,7 @@ function camera(){
  if(home){
   cam.fov=64;cam.position.set(0,1.62,end+span);cam.lookAt(0,ht,0)
  }else if(photo){
-  cam.fov=(f<.9?82:64)/zoom;cam.position.set(px,1.62,pz);cam.lookAt(offset,(idx===8?12.4:ht*.98)+framing,0)
+  cam.fov=(f<.9?82:64)/zoom;cam.position.set(px,1.62,pz);cam.lookAt(offset,(idx===8?12.4:ht*.98)+framing,idx===1?hallCentreW8:0)
  }else{
   const pace25=freeLens?0:motion(sc.userData.pace25||0)
   const shift25=.008*sin(step)*pace25
