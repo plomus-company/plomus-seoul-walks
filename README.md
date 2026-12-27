@@ -172,3 +172,13 @@ Wikimedia Commons 제공 축소본. 추가 편집 없음.
 개발자는 [Three.js 인스턴스 처리](https://threejs.org/docs/pages/InstancedMesh.html)와 [WebGL 복구 이벤트](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextrestored_event)를 참고하세요. 그림자를 갱신할 때는 원래의 전체 정적 물체를 복원하고 일반 프레임에서는 시야 밖의 물체와 아주 작은 물체를 제외합니다.
 
 [대표 경관 확인 자료](https://royal.khs.go.kr/ROYAL/contents/R404000000.do?id=&page=1&schBdcode=gbg&schGroupCode=gbg&schM=list&viewCount=200)
+
+## Korea Walks 2.1 · 대표 지역 개선
+
+광화문의 문과 아치 안쪽, 근정전 월대와 계단에 입체적인 세부를 더했습니다. 기존 자료와 자체 제작한 기하 모형을 사용했습니다. 위치와 비율은 가상 산책에 맞춰 조정했습니다. 저장 키와 기록 형식은 그대로 유지됩니다.
+
+경사에 따라 발목과 무릎의 각도를 조절하고 캐릭터의 삼각형 수를 줄였습니다. WebGL 2에서는 같은 구역의 고정 지형을 재질별로 묶고, 카메라에 남아 있는 물체의 버퍼 위치를 유지합니다. 그림자를 갱신할 때는 모든 고정 물체를 다시 사용합니다.
+
+첫 산책을 시작한 뒤 메뉴로 돌아가 현장 자료에서 성능을 측정하고 JSON을 저장할 수 있습니다. KW2.1-30m 결과의 startup.menuMs는 탐색 시작 후 메뉴가 준비된 시점의 근사값이며 startup.firstWalkMs는 산책 버튼을 누른 뒤 첫 장면 그리기 호출이 끝날 때까지의 시간입니다. 사용자 대기 시간과 GPU 작업 완료 시간은 별도입니다. initialBytes는 이때까지 메뉴에서 받은 탐색 및 리소스 전송 기록의 합으로, 오프라인 캐시 등 전체 전송량을 보장하지 않습니다. cachedOrUnknown은 전송량이 0인 항목 수입니다. 산책을 시작하지 않은 경우 일부 값은 비어 있습니다.
+
+연속 검사는 10초 구간별로 첫 1초를 제외합니다. 남은 표본 구간이 8.5초 미만이거나 10.5초 이후에 종료된 구간은 판정을 보류합니다. 기기별 FPS는 실제 기기에서 별도로 측정해야 합니다. 결과를 자동 전송하지 않습니다.

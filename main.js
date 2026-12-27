@@ -147,6 +147,26 @@ function format7(r,course,size){
  const line3=L6('중앙값  처리 ','Median  CPU ','中央値  処理 ','中位数  处理 ')+r.draw.toFixed(1)+' ms  ·  '+L6('그 외 ','Other ','その他 ','其他 ')+r.gap.toFixed(1)+' ms'
  return [line1,line2,line3,r.sparse?L6('측정 간격이 불안정합니다. 화면을 켜 둔 채 다시 측정하세요.','Irregular timing. Keep the tab active and retest.','測定が不安定です。画面を開いたまま再測定してください。','间隔不稳定，请保持页面开启并重试。'):''].filter(Boolean).join('\n')
 }
+// Navigation and click-to-render are distinct. A cached resource may report 0.
+// No network collection. A user can explicitly save the JSON locally.
+const timing21={menuMs:null,firstWalkMs:null,firstCourse:null,requested:null,initialBytes:null,cachedOrUnknown:null}
+function menuReady21(){
+ if(typeof performance==='undefined'||document.hidden)return
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(document.hidden||!performance.getEntriesByType)return
+  timing21.menuMs=Math.round(performance.now())
+  const entries=['navigation','resource'].flatMap(name=>performance.getEntriesByType(name)||[])
+  if(entries.length&&entries.every(e=>Number.isFinite(e.transferSize))){
+   timing21.initialBytes=entries.reduce((n,e)=>n+e.transferSize,0)
+   timing21.cachedOrUnknown=entries.filter(e=>!e.transferSize).length
+  }
+ }))
+}
+function beginWalk21(course){
+ if(timing21.firstWalkMs==null&&typeof performance!=='undefined'&&!document.hidden){
+  timing21.requested=performance.now();timing21.firstCourse=course
+ }
+}
 function bench6(course,runs=1){
  if(running6)return
  running6=true
@@ -176,10 +196,12 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={build:'KW2-30m',validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
+   report8={build:'KW2.1-30m',startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
     navigationMs:performance.getEntriesByType?.('navigation')[0]?.domContentLoadedEventEnd||null}
    lastKey7=key;last6=format7(r,course,size)
+   if(timing21.menuMs!=null)last6+='\n'+L6('메뉴','Menu','メニュー','菜单')+' '+timing21.menuMs+' ms'
+   if(timing21.firstWalkMs!=null)last6+=' · '+L6('첫 산책 준비','First scene','初回描画','首次绘制')+' '+timing21.firstWalkMs+' ms'
    if(runs>1)last6+='\n'+L6('유효 구간','Valid runs','有効区間','有效次数')+' '+stable.length+'/'+runs+' · '+(stable.length?L6('중앙 구간 표시','Median run','中央の結果','中位结果'):L6('판정 보류','Inconclusive','判定保留','暂不判定'))+'\n'+history.slice(-3).map(a=>a?a.fps.toFixed(1):'—').join(' / ')+' FPS'
 
    if(complete&&r&&budget.mode===0&&budget.tier>0&&r.fps<(gl?28:23)&&(gl||r.draw>=24)){
@@ -197,7 +219,12 @@ function bench6(course,runs=1){
    started??=t
    const s=(t-started)*.001
    if(s>=10){
-    history.push(analyse7(samples));samples.length=0
+    const segment=analyse7(samples)
+    if(segment){
+     segment.spanMs=samples[samples.length-1].begin-samples[0].begin
+     if(segment.spanMs<8500||s>10.5)segment.sparse=true
+    }
+    history.push(segment);samples.length=0
     if(++pass===runs){finish(false);return}
     started=null;requestAnimationFrame(measureFrame);return
    }
@@ -398,34 +425,88 @@ function indexBatch8(m){
  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage)
 }
 const view8=new T.Frustum(),pv8=new T.Matrix4()
+// Mobile: keep the same slot for each visible instance until it leaves the view.
+// The source buffers are immutable. Shadow passes restore the original ordering.
 function reduce8(world,camera,full){
  camera.updateMatrixWorld()
  view8.setFromProjectionMatrix(pv8.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
- let total=0,shown=0
+ let total=0,shown=0,uploadBytes=0
  const threshold=budget.tier===2?0:(budget.tier===0?1.7:.62)**2/(cv.height*camera.projectionMatrix.elements[5])**2
  for(const m of world.children){
   const d=m.userData.fixed8
   if(!d)continue
-  const {spheres,indices,transforms,colors}=d
-  let n=0,changed=false
-  for(let j=0;j<spheres.length;j++){
-   const s=spheres[j]
-   if(!full&&(!view8.intersectsSphere(s)||s.radius*s.radius<threshold*s.center.distanceToSquared(camera.position)))continue
-   if(indices[n]!==j){
-    indices[n]=j;changed=true
-    for(let i=0;i<16;i++)m.instanceMatrix.array[n*16+i]=transforms[j*16+i]
-    for(let i=0;i<3;i++)m.instanceColor.array[n*3+i]=colors[j*3+i]
-   }
-   n++
+  const {spheres,indices,transforms,colors}=d,len=spheres.length
+  const slot=d.slot??=indices.slice(),pending=d.pending??=new Int32Array(len)
+  let n=m.count,added=0,lo=len,hi=-1
+  function write(at,j){
+   slot[j]=at;indices[at]=j
+   for(let k=0;k<16;k++)m.instanceMatrix.array[at*16+k]=transforms[j*16+k]
+   for(let k=0;k<3;k++)m.instanceColor.array[at*3+k]=colors[j*3+k]
+   lo=Math.min(lo,at);hi=Math.max(hi,at)
   }
-  if(changed){
+  if(full){
+   for(let j=0;j<len;j++)if(slot[j]!==j)write(j,j)
+   n=len
+  }else{
+   for(let j=0;j<len;j++){
+    const s=spheres[j],at=slot[j]
+    if(view8.intersectsSphere(s)&&s.radius*s.radius>=threshold*s.center.distanceToSquared(camera.position)){
+     if(at<0)pending[added++]=j
+    }else if(at>=0){
+     slot[j]=-1
+     if(at!==--n)write(at,indices[n])
+    }
+   }
+   for(let k=0;k<added;k++)write(n++,pending[k])
+  }
+  if(hi>=0){
    for(const a of [m.instanceMatrix,m.instanceColor]){
-    a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true
+    // Unconsumed ranges can remain if the renderer skipped an entire mesh.
+    const deferred=a.updateRanges.length>0,from=deferred?0:lo,to=deferred?len:hi+1
+    a.clearUpdateRanges();a.addUpdateRange(from*a.itemSize,(to-from)*a.itemSize);a.needsUpdate=true
+    uploadBytes+=(to-from)*a.itemSize*4
    }
   }
-  m.count=n;total+=spheres.length;shown+=n
+  m.count=n;total+=len;shown+=n
  }
- world.userData.stats8={total,shown}
+ world.userData.stats8={total,shown,uploadBytes}
+}
+// Combine small, stationary terrain patches only inside the same spatial cell.
+// Keep individual animated surfaces, instanced objects, water and the DSM intact.
+function groupGround21(world){
+ const groups=new Map()
+ let before=0,saved=0
+ for(const o of world.children){
+  const p=o.userData.surface,g=o.geometry,m=o.material
+  if(p===undefined||p===21||o.userData.terrain6!==undefined||!o.isMesh||!o.visible||
+    m.transparent||!g.index||g.attributes.position.count>1000||!g.boundingSphere||
+    o.position.lengthSq()||o.quaternion.w!==1||o.scale.x!==1||o.scale.y!==1||o.scale.z!==1)continue
+  const c=g.boundingSphere.center
+  const key=[p,m.type,m.roughness,m.metalness,m.flatShading,m.color.getHex(),m.side,m.map?.id,o.receiveShadow,o.castShadow,Math.floor(c.x/16),Math.floor(c.z/16),Object.keys(g.attributes)].join('/')
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(o);before++
+ }
+ for(const items of groups.values()){
+  if(items.length<2)continue
+  const a=items[0],g=new T.BufferGeometry(),count=items.reduce((s,o)=>s+o.geometry.attributes.position.count,0)
+  if(count>65534)continue
+  for(const [key,attribute] of Object.entries(a.geometry.attributes)){
+   const data=new Float32Array(count*attribute.itemSize)
+   let i=0
+   for(const o of items){const v=o.geometry.attributes[key].array;data.set(v,i);i+=v.length}
+   g.setAttribute(key,new T.BufferAttribute(data,attribute.itemSize))
+  }
+  const indices=new Uint16Array(items.reduce((s,o)=>s+o.geometry.index.count,0))
+  let i=0,offset=0
+  for(const o of items){
+   for(const j of o.geometry.index.array)indices[i++]=j+offset
+   offset+=o.geometry.attributes.position.count
+   o.geometry.dispose()
+   if(o!==a){world.remove(o);o.material.dispose();saved++}
+  }
+  g.setIndex(new T.BufferAttribute(indices,1));g.computeBoundingSphere();a.geometry=g
+ }
+ world.userData.ground21={before,after:before-saved}
 }
 let lost8=false
 function renderer8(canvas){
@@ -634,6 +715,9 @@ function drawWithBudget(world,camera,drawScene){
  prepareSurfaces(world,camera)
  if(gl&&world===sc)reduce8(world,camera,gl.shadowMap.needsUpdate)
  drawScene()
+ if(world===sc&&mode==='walk'&&timing21.requested!=null&&!running6){
+  timing21.firstWalkMs=Math.round(performance.now()-timing21.requested);timing21.requested=null
+ }
  if(start)sampleBudget(start,performance.now()-start)
 }
 function qualityControl(button,languageIndex=0){
@@ -748,6 +832,7 @@ function groupCrowns(world){
 const forestMatrix=new T.Matrix4(),forestView=new T.Matrix4(),forestFrustum=new T.Frustum(),forestSphere=new T.Sphere()
 function prepareSurfaces(world,camera){
  if(!gl)return
+ if(world===sc&&!world.userData.ground21)groupGround21(world)
  if(!world.userData.crownGroups)groupCrowns(world)
  if(surfaceTiles.length===16&&!world.userData.pbrReady){
   world.traverse(o=>{let m=o.material;if(m?.userData?.sample>=0)stampMaterial(m,m.userData.sample)})
@@ -978,6 +1063,20 @@ function stoneWall(x,z,w,h,b=0){
  for(let j=0;j<Math.floor(h/.55);j++)for(let a=-w/2+.63+(j%2)*.48;a<w/2-.38;a+=1.21)box(pick([0xcac5b4,0xccc2ac,0xdbd2bf,0xc1bfb4]),x+a,b+.26+j*.55,z+.83,1.18,.52,.08)
 }
 function gate(){
+ // KW21 architecture. Recessed timber doors, return stones and vault ribs.
+ for(const x of [-5.05,0,5.05]){
+  const r=x?1.24:1.56
+  for(const s of [-1,1]){
+   for(let j=0;j<5;j++)box(j%2?0xb0a897:0xd0c4ae,x+s*(r+.18),.212+j*.414,2.592,.40,.402,.29)
+   for(let k=0;k<4;k++)box(k%2?0x6a3129:0x592923,x+s*r*(.67+.083*k),.94,2.59,.079*r,1.87,.045)
+   for(let k=0;k<3;k++)box(0x292626,x+s*r*.786,.24+.66*k,2.624,r*.319,.07,.035)
+  }
+  for(let k=0;k<15;k++){
+   const a=(k+.5)*pi/15
+   box(k===7?0xf5e2bb:k%2?0xd0c4ae:0xbab09e,x+(r+.152)*cos(a),2.05+(r+.152)*sin(a),2.747,.39,(r+.152)*.196,.076,0,a)
+  }
+ }
+
  for(let s of [-1,1]){stoneWall(s*20,0,22,2.7);roof(s*20,2.83,0,22,2,.37)}
  box(0xe0d5be,0,2.25,0,18,4.5,5)
  for(let x of [-8.19,-2.1,2.1,8.19])stoneWall(x,1.7,Math.abs(x)>5?1.6:1.36,4.3)
@@ -1027,6 +1126,55 @@ function palace(i){
  for(let j=0;j<10;j++)box(0xd9cab2,0,.09+j*.18,9-j*.42,4,.18,1)
  for(let s of [-1,1])for(let a=0;a<6;a++)cyl(0xf1e3cc,s*(2.66+a*1.1),2.25,4.9,.15,1.05)
  // Geunjeongjeon court. Retain the centre aisle and original camera target.
+ // Carved stone banisters and sloping centre panel run with the stair pitch.
+ const pitch=Math.atan2(1.8,4.2)
+ box(0xb2a997,0,1.138,7.11,1.03,.16,4.61,0,0,pitch)
+ for(const s of [-1,1]){
+  for(const x of [.507,2.055])box(0xe2d6bd,s*x,1.208,7.11,.145,.227,4.68,0,0,pitch)
+  box(0xe5d9c2,s*5.42,2.534,4.9,5.76,.105,.136)
+  box(0xb3a992,s*5.42,2.015,4.9,5.76,.116,.182)
+  for(let k=0;k<6;k++){
+   const x=s*(2.66+k*1.1)
+   box(0xe8dfc8,x,2.764,4.9,.296,.135,.284,pi/4)
+   if(k<5)box(0xb9af9a,x+s*.55,2.25,4.9,.14,.343,.14,0,pi/4)
+  }
+  for(let k=0;k<5;k++){
+   const z=9-k*.943,h=.24+k*.405
+   box(0xe3d7c3,2.091*s,h+.17,z,.257,.475,.279)
+   ball(0xc5b9a7,2.091*s,h+.43,z,.17,.121,.165)
+   box(0x897e6b,s*.221,h+.174,z,.38,.047,.26,s*.64,0,pitch)
+  }
+  // Bronze vessels at either end of the balustrade.
+  const x=s*7.84
+  cyl(0x554538,x,2.07,4.22,.36,.33)
+  cyl(0x39534b,x,2.401,4.22,.39,.405,1.34)
+  cyl(0xa37844,x,2.656,4.22,.531,.118)
+  cyl(0x293c37,x,2.736,4.22,.451,.059)
+ }
+ // Layered painted beams and projecting stepped brackets on both storeys.
+ for(const [h,w,z] of [[5.68,14.5,3.67],[9.3,11.9,2.82]]){
+  box(0x173930,0,h-.459,z+.14,w+.52,.271,.28)
+  box(0xf2b96a,0,h-.543,z+.29,w+.52,.046,.054)
+  for(let j=-5;j<=5;j++){
+   const x=j*w/10
+   box(0x236558,x,h-.488,z+.38,.671,.237,.74)
+   box(0x973a26,x,h-.672,z+.306,.419,.136,.53)
+   box(0xe7ad54,x,h-.482,z+.761,.122,.122,.033,0,pi/4)
+  }
+  for(let j=-2;j<=2;j++){
+   const x=j*w/5
+   for(let a of [-1,1])box(0x2a4237,x+a*w*.017,h-1.561,z-.022,.053,1.525,.04)
+  }
+ }
+ if(soft){
+  box(0x132d36,0,8.136,3.23,2.71,.858,.083)
+  for(const s of [-1,1])box(0xddba7c,0,8.136+s*.385,3.278,2.64,.043,.036)
+  for(let k=-1;k<=1;k++){
+   box(0xf5ce87,k*.702,8.136,3.294,.306,.306,.044,0,pi/4)
+   box(0x773a2a,k*.702,8.136,3.322,.165,.165,.024,0,pi/4)
+  }
+ }else label3D('勤政殿',0,8.136,3.27,2.71,.858,0x132d36,0xfcd15e)
+
  for(let s of [-1,1]){
   for(let j=0;j<12;j++){
    const x=3.86*s,z=12.7+j*2.06
@@ -1210,14 +1358,18 @@ function expeditionWalker(scene,swatch){
  function form(parent,col,x,y,z,profile,n=gl?16:9){
   const sewn=[coat,pack,trousers,leather,hat].includes(col)
   const cloth=sewn&&col!==leather
-  if(cloth&&gl)n=Math.max(n,21)
+  // Use fewer subdivisions on fingers and narrow straps. Preserve hat silhouette.
+  if(cloth&&gl)n=Math.max(n,budget.tier===2?21:16)
+  if(!cloth&&n<=16&&profile.length===5)n=gl?10:6
+  if(col===sole&&!gl)n=10
   if(cloth&&profile.length>=5){
    const rings=[]
    profile.forEach((r,i)=>{
     if(i&&r[0]-profile[i-1][0]>.074){
      const p=profile[i-1]
-     for(let k=1;k<=3;k++){
-      const t=k/4
+     const divisions=gl?(budget.tier===2?4:3):2
+     for(let k=1;k<divisions;k++){
+      const t=k/divisions
       rings.push([0,1,2,3].map(j=>((p[j]||0)*(1-t)+(r[j]||0)*t)))
      }
     }
@@ -1351,34 +1503,76 @@ function expeditionWalker(scene,swatch){
   }
   for(let f=-1;f<=1;f++)bar(chest,0x344444,.162+f*.028,.184,.211,.008,.103,.011)
  }
+ // A woven chevron, reflective sleeve panels and the elastic pocket cords
+ // share existing accessory batches. Keep the low cost renderer lightweight.
+ for(const s of [-1,1]){
+  bar(chest,0xe2ad56,s*.041,.403,.305,.095,.016,.014).rotation.z=s*.41
+  bar(chest,0xf1dcb9,s*.043,.434,.302,.096,.012,.013).rotation.z=s*.41
+  bar(chest,0x1d2d32,s*.005,.176,.305,.177,.009,.009).rotation.z=s*.55
+  if(gl){
+   for(const h of [.146,.207])bar(chest,0xb7a477,s*.082,h,.303,.021,.018,.011)
+   bar(chest,0xd9b77d,s*.075,.053,.287,.122,.008,.01)
+  }
+ }
+ for(const {arm} of rig)form(arm,0xe3d7bc,0,-.16,0,[[0,.085,.094],[.01,.084,.093]],10)
  const castFootprint=travellingShadow(root,body,chest,headNode,rig)
  root.userData.colorize=colors=>parts.forEach(([m,k])=>m.color.set(colors[k]).multiplyScalar(m.userData.bound?1.93:1))
+ // stance21, forward is -Z. During support the heel, sole and toe pivot
+ // at the travelled distance. Swing is a Hermite return with matched velocity.
+ const hip=new T.Vector3(),rotation=new T.Quaternion(),local=new T.Quaternion()
+ const axes=new T.Euler(0,0,0,'ZXY'),tau=2*Math.PI
+ const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
  root.userData.stride=(phase,motion,slope=0)=>{
-  const sn=Math.sin(phase),cs=Math.cos(phase)
-  // The load transfers over the supporting foot. Project both heel and
-  // toe against the grade, and shorten the step when climbing.
-  const grade=Math.atan(slope),step=motion*Math.max(.21,.343-.42*Math.abs(grade))
-  const stride=step*sn
-  const roll=-.031*cs*motion
-  const rest=.922-.044*sn*sn*motion
-  const back=Math.sqrt(.835**2-stride**2)+.102-Math.abs(slope*stride)
-  body.position.set(-.034*cs*motion,Math.min(rest,back),0)
-  body.rotation.y=.115*sn*motion;body.rotation.z=roll
-  chest.rotation.y=-.219*sn*motion
-  chest.rotation.z=.061*cs*motion;chest.rotation.x=-.054-(.051+.29*grade)*motion
-  headNode.rotation.y=.083*sn*motion;headNode.rotation.x=.057+(.028+.21*grade)*motion
-  headNode.rotation.z=-.021*cs*motion
-  for(const {s,thigh,shin,boot,arm,fore} of rig){
-   const turn=s*sn*motion,sw=Math.max(0,cs*s)*motion
-   const pitch=.24*turn**3-.26*sw,start=pitch<0?.203:.083
-   const clearance=.102*Math.cos(pitch)+start*Math.abs(Math.sin(pitch))
-   const reach=stride*s,high=body.position.y+s*.097*roll-clearance-sw*sw*.116-reach*slope
-   const bend=Math.acos(Math.max(-1,Math.min(1,(high*high+reach*reach-.429**2-.409**2)/(2*.429*.409))))
-   thigh.rotation.x=Math.atan2(reach,high)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
-   shin.rotation.x=-bend;boot.rotation.x=-thigh.rotation.x+bend+grade+pitch
-   arm.rotation.x=-.355*turn-.085+.04*cs*s*motion
-   fore.rotation.x=.245+motion*(.215+.17*grade)-.13*turn
-   fore.rotation.y=-s*(.17+.08*sw)
+  const sn=Math.sin(phase),cs=Math.cos(phase),tilt=Math.atan(slope)
+  const distance=.385*motion/(1+.5*Math.min(.25,Math.abs(slope)))
+  const drift=.031*cs*motion
+  body.position.x=-drift
+  body.rotation.set(0,.115*sn*motion,-drift)
+  chest.rotation.y=-.207*sn*motion+.022*cs*motion
+  chest.rotation.z=1.78*drift
+  chest.rotation.x=-.054-(.055+.34*tilt+.011*Math.sin(2*phase))*motion
+  headNode.rotation.y=(.075*sn-.023*cs)*motion
+  headNode.rotation.x=.057+(.028+.25*tilt+.008*Math.sin(2*phase-.33))*motion
+  headNode.rotation.z=-.71*drift
+  // Ease into each extension limit without snapping a knee straight.
+  const heel=.21+Math.min(.21,Math.max(0,-tilt)*.85)
+  let pelvis=.926-motion*(.012+.047*sn*sn+Math.min(.024,Math.max(0,-tilt)*.10))
+  for(const leg of rig){
+   const u=phase/tau+(leg.s>0?.75:.25),t=2*(u-Math.floor(u))
+   const swing=t>1,tick=t-1
+   const stride=swing?-1+2*tick*(tick*(6-4*tick)-1):1-2*t
+   const pitch=motion*(swing?-.42+(.42+heel)*ease(tick/.88):heel*(1-ease(t/.23))-.42*ease((t-.63)/.37))
+   const h=Math.sin(pitch),c=Math.cos(pitch),pivot=pitch>0?.083:-.203
+   const front=distance*stride+pivot*(c-1)-.10*h
+   const air=swing?Math.sin(Math.PI*tick)**2*motion*(.095+Math.max(0,tilt)*.16):0
+   // Include tread depth when the sole is flat, heel rim at heel strike.
+   const clearance=Math.max(.10*c+pivot*h,.106*c+(pitch>0?.041:-.179)*h)/Math.cos(tilt)
+   hip.copy(leg.thigh.position).applyQuaternion(body.quaternion)
+   leg.up=front*slope+clearance+air-hip.y
+   leg.reach=front+hip.z
+   leg.side=leg.s*.093-hip.x-body.position.x
+   leg.angle=pitch+tilt
+   const limit=leg.up+Math.sqrt(Math.max(0,.836**2-leg.reach**2-leg.side**2))
+   const overlap=Math.max(0,.025-Math.abs(limit-pelvis))
+   pelvis=Math.min(pelvis,limit)-overlap*overlap/.1
+  }
+  body.position.y=pelvis
+  local.copy(body.quaternion).invert()
+  for(const leg of rig){
+   const {s,thigh,shin,boot,arm,fore,side,reach}=leg,down=pelvis-leg.up
+   const vertical=Math.hypot(down,side)
+   const bend=Math.acos(Math.max(-1,Math.min(1,(vertical**2+reach**2-.429**2-.409**2)/(2*.429*.409))))
+   const lift=Math.atan2(reach,vertical)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
+   rotation.setFromEuler(axes.set(lift,0,Math.atan2(side,down)))
+   thigh.quaternion.multiplyQuaternions(local,rotation)
+   shin.rotation.x=-bend
+   rotation.multiply(shin.quaternion).invert()
+   boot.quaternion.setFromEuler(axes.set(leg.angle,0,0)).premultiply(rotation)
+   const turn=s*sn*motion
+   arm.rotation.x=-.355*turn-.085+.061*cs*s*motion
+   arm.rotation.z=s*(.107+.027*motion*(1-sn*sn))
+   fore.rotation.x=.245+motion*(.215+.17*tilt)-.13*turn-.045*s*cs*motion
+   fore.rotation.y=-s*(.17+.08*Math.max(0,cs*s)*motion)
   }
   if(root.visible)castFootprint(slope)
  }
@@ -1616,6 +1810,7 @@ function common(){bind('home',()=>home());bind('book',album);bind('help',help);b
 function toggleCam(){if(mode!=='walk'||overlay)return;first=!first;head=look=0;dirty=true;$('#view').title=first?L(171):L(59);$('#view').setAttribute('aria-label',$('#view').title);toast(first?L(61):L(172))}
 function toast(t){clearTimeout(toastTimer);$('.toast')?.remove();ui.insertAdjacentHTML('beforeend','<div class="toast">'+t+'</div>');toastTimer=setTimeout(()=>$('.toast')?.remove(),2100)}
 function start(i){
+ beginWalk21(i)
  remember('w'+Math.floor(i/3))
  clean();mode='walk';px=0;got=false;makeScene(i);sky.style.background='linear-gradient('+colors[route][0]+','+colors[route][1]+' 62%)';pz=end+span;document.body.className='play'
  renderWalk()
@@ -2962,6 +3157,6 @@ const seals8=(()=>{
  return {link,open,seal,update,display,receive}
 })()
 
-readSurfaces();setDistrict(0);getExtra();home(0);requestAnimationFrame(cycle)
+readSurfaces();setDistrict(0);getExtra();home(0);requestAnimationFrame(cycle);menuReady21()
 
 seals8.receive()
