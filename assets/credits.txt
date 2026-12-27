@@ -1,0 +1,71 @@
+## 현장 사진과 지형
+
+산책로를 선택한 다음 현장 자료를 열면 실제 사진과 축소 지형, 저작자 정보를 볼 수 있습니다. 현장 사진은 각 장면의 촬영 대상이나 그 주변을 담고 있습니다. 실제 사진은 공공누리 또는 Wikimedia Commons 제공 축소본이며 원본을 열어 확인할 수 있습니다. 게임용 3D 모형과 보행 동선은 창작물입니다. 화면 비율에 맞춰 일부가 잘리거나 크기가 조정될 수 있습니다. JPEG 변환 및 크기 변경본에도 각 사진의 기존 라이선스를 유지합니다.
+
+- 광화문 · Gyeongbokgung - Gwanghwamun Gate.jpg · Yuliya Boda · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File:Gyeongbokgung_-_Gwanghwamun_Gate.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 경복궁 근정전 · Front view of the Imperial Throne Hall Geunjeongjeon at Gyeongbokgung Palace with blue sky in Seoul.jpg · Basile Morin · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File%3AFront_view_of_the_Imperial_Throne_Hall_Geunjeongjeon_at_Gyeongbokgung_Palace_with_blue_sky_in_Seoul.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 경회루 · Gyeonghoeru Pavilion in Gyeongbokgung Palace.jpg · Hhk1201 · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File:Gyeonghoeru_Pavilion_in_Gyeongbokgung_Palace.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 북촌한옥마을 · Seoul, Jongno District, Bukchon Hanok Village.jpg · Dr. Thomas Liptak · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File%3ASeoul%2C_Jongno_District%2C_Bukchon_Hanok_Village.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 석정보름우물 · 석정보름우물.jpg · LR0725 · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File%3A%EC%84%9D%EC%A0%95%EB%B3%B4%EB%A6%84%EC%9A%B0%EB%AC%BC.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 북촌 한옥길 · 2018 Bukchon Hanok village.jpg · Trainholic · CC BY-SA 3.0
+  - https://commons.wikimedia.org/wiki/File:2018_Bukchon_Hanok_village.jpg
+  - https://creativecommons.org/licenses/by-sa/3.0/
+- 한양도성과 남산 전경 · 한양도성 ARP007f71 · 서울관광재단 서울관광아카이브 · 공공누리 제1유형
+  - https://archive.visitseoul.net/ko/contents/ARP007f71
+  - https://archive.visitseoul.net/ko/page/copyright?mnuNo=200100
+- 남산에서 바라본 서울 북쪽 전경 · Seoul from Namsan.jpg · kallerna · CC BY-SA 4.0
+  - https://commons.wikimedia.org/wiki/File:Seoul_from_Namsan.jpg
+  - https://creativecommons.org/licenses/by-sa/4.0/
+- 남산 N서울타워 · Namsan Tower, Seoul - Namsan2299.jpg · lumoplank · CC0 1.0
+  - https://commons.wikimedia.org/wiki/File%3ANamsan_Tower%2C_Seoul_-_Namsan2299.jpg
+  - https://creativecommons.org/publicdomain/zero/1.0/
+- 서래섬 · 서래섬 ARP007ky1 · 서울관광재단 서울관광아카이브 · 공공누리 제1유형
+  - https://archive.visitseoul.net/ko/contents/ARP007ky1
+  - https://archive.visitseoul.net/ko/page/copyright?mnuNo=200100
+- 세빛섬 · 세빛섬 ARP00fm41 · 서울관광재단 서울관광아카이브 · 공공누리 제1유형
+  - https://archive.visitseoul.net/ko/contents/ARP00fm41
+  - https://archive.visitseoul.net/ko/page/copyright?mnuNo=200100
+- 반포대교 달빛무지개분수 · Banpo Bridge Moonlight Rainbow Fountain at night - 2023-08-14.jpg · Wvdp · CC0 1.0
+  - https://commons.wikimedia.org/wiki/File%3ABanpo_Bridge_Moonlight_Rainbow_Fountain_at_night_-_2023-08-14.jpg
+  - https://creativecommons.org/publicdomain/zero/1.0/
+
+## 지형 자료와 이용 조건
+
+삼각형 지형에 쓰는 높이값은 각 관광지 또는 인근 대표 지점을 중심으로 가로세로 약 8 km를 잘라 250 m 간격으로 다시 표본화한 근사 자료입니다. 33×33 격자의 위쪽이 북쪽, 왼쪽이 서쪽입니다. 가까운 서울 명소들은 같은 지역의 중심점을 공유하기도 합니다. 좌표는 지형 선택용으로 반올림했습니다.
+
+- 원자료는 Jonathan de Ferranti의 [Viewfinder Panoramas 3″ DEM](https://viewfinderpanoramas.org/dem3.html)입니다. 주로 2000년 우주왕복선 레이더 지형 관측(SRTM)에 기초하고 일부 누락 구역을 보완한 자료입니다.
+- 높이맵은 [Jaanga Terrain DE3](https://github.com/jaanga/terrain-de3-96-127)에서 제공하는 줌 7 타일입니다. [Jaanga Terrain](https://github.com/jaanga/terrain) 프로젝트의 저작권 고지는 아래와 같습니다.
+- 8비트로 변환된 지형을 해수면 및 한라산·지리산·설악산 등 국내 산의 높이 분포에 맞춰 회색값 3을 해수면, 한 단계당 약 20 m로 추정해 환산했습니다. 음수는 0으로 처리하고 격자점 사이를 이중선형으로 보간했습니다. 낮은 구릉, 좁은 봉우리, 해안 절벽은 실제보다 낮거나 평평할 수 있습니다. 거리나 높이를 정밀하게 측량하거나 길을 찾는 용도로 사용할 수 없습니다.
+- [원작자의 이용 조건](https://viewfinderpanoramas.org/index.html)에 따라 변환물에 출처와 링크를 표시합니다. 제한적 상업 이용이 허용되며 대규모 복제는 원작자에게 먼저 문의해야 합니다. 원본 DEM이나 타일을 통째로 재배포하지 않습니다. 게임 코드에 적용하는 라이선스와 별도로 원자료 조건을 지켜 주세요.
+
+### Jaanga Terrain
+
+Copyright © 2014 Jaanga authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
