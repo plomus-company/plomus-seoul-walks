@@ -398,7 +398,11 @@ function reliefViewX1(g){
   const gx=(east-west)/(2*step),gz=(south-north)/(2*step)
   const sun=(.67+.62*gx-.406*gz)/Math.sqrt(1+gx*gx+gz*gz)
   const shade=cover[i]===80?1:ao[i]*(.52+.82*Math.max(0,sun))
-  shades[i]=shade
+  // KW-X4. Use the local curvature of the existing 30 m surface to
+  // separate exposed ridgelines from sheltered hollows. No height edits.
+  const bendX4=(4*h[i]-east-west-north-south)/step
+  const reliefX4=cap(-.145,.105,.164*bendX4)
+  shades[i]=cover[i]===80||cover[i]===50?shade:shade*(1+reliefX4)
  }
  style(0,0,0)
  function move(x,z){
@@ -1029,15 +1033,32 @@ function canopy(x,y,z,w,h,theme,variant=0){
     buf[a]=255;buf[a+1]=180;buf[a+2]=76;buf[a+3]=Math.round(136*(1-r)**3)
    }
   }else{
-   const buds=[]
-   for(let j=0;j<54;j++){
-    const a=j*2.4,d=Math.sqrt(rnd()),cx=96+Math.sin(a)*d*62,cy=102+Math.cos(a)*d*53,r=13+18*rnd()
+   // KW-X4. Separate sheets of needles from flowering, open and rounded
+   // deciduous sprays. Preserve transparent sky gaps at the branch tips.
+   const buds=[],spruce=theme===4,flower=theme===2
+   const tilt=(variant-1)*.13
+   for(let j=0;j<(spruce?42:46);j++){
+    const a=j*2.4,d=Math.sqrt(rnd())
+    let cx,cy,r
+    if(spruce){
+     const tier=Math.floor(j/7),side=((j%7)-3)/3
+     cx=96+side*(65-8.3*tier)+rnd()*7-3.5+tilt*(tier-2)*18
+     cy=57+19*tier+(1-Math.abs(side))*17+rnd()*7
+     r=(15+9*rnd())*(1-.041*tier)
+    }else{
+     const lobe=1+.117*Math.sin(5*a+variant)
+     cy=101+Math.cos(a)*d*(flower?49:56)*lobe
+     cx=96+Math.sin(a)*d*(flower?65:58)*lobe+(cy-96)*tilt
+     r=11+16*rnd()
+    }
     buds.push({cx,cy,r})
-    for(let k=0;k<58;k++){
-     const t=k/58
-     paint(96+(cx-96)*t+Math.sin(t*3.1)*(cx-96)*.087,34+(cy-34)*t,1.58-t,0x433a2a,theme===3?.5:1)
+    const steps=32
+    for(let k=0;k<=steps;k++){
+     const t=k/steps
+     paint(96+(cx-96)*t+Math.sin(t*3.1)*(cx-96)*.087,34+(cy-34)*t,1.63-.96*t,0x433a2a,theme===3?.5:1)
     }
    }
+   buds.sort((a,b)=>a.cy-b.cy)
    // Bake individual leaf facets once per shared texture. The front and
    // back halves catch different light, with a thin vein along the midrib.
    const stamps=[],needle=theme===4||theme===3
@@ -1057,9 +1078,9 @@ function canopy(x,y,z,w,h,theme,variant=0){
    }
    for(let {cx,cy,r} of buds){
     const slope=(cx-96)*-.005
-    for(let k=0;k<148;k++){
+    for(let k=0;k<132;k++){
      const a=rnd()*6.283,d=Math.sqrt(rnd()),u=Math.sin(a)*d,v=Math.cos(a)*d
-     const x=Math.round(cx+u*r*1.08),y=Math.round(cy+v*r)
+     const x=Math.round(cx+u*r*1.08),y=Math.round(cy+v*r*(spruce?.62:1)-(spruce?Math.abs(u)*r*.21:0))
      const f=.445+(cy-95)*.0043-.12*u+.22*v+.36*(rnd()-.5)+.058*Math.sin(11*u+v*6)
      const c=palettes[Math.max(0,Math.min(4,Math.floor(f*5)))]
      const size=Math.floor(rnd()*3)
@@ -1076,6 +1097,18 @@ function canopy(x,y,z,w,h,theme,variant=0){
    }
   }
   const tex=new T.DataTexture(buf,n,n,T.RGBAFormat)
+  // First and last occupied texel in each row. Seasonal changes only
+  // touch RGB, so this small index is valid through every weather switch.
+  if(!gl){
+   const bounds=tex.userData.rowsX4=new Uint8Array(n*2)
+   for(let j=0;j<n;j++){
+    let l=0,r=n
+    const base=4*j*n+3
+    while(l<n&&!buf[base+4*l])l++
+    while(r>l&&!buf[base+4*(r-1)])r--
+    bounds[2*j]=l;bounds[2*j+1]=r
+   }
+  }
   tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
   const mat=new T.SpriteMaterial({map:tex,transparent:theme===5,alphaTest:theme===5?0:.42,depthWrite:theme!==5,blending:theme===5?T.AdditiveBlending:T.NormalBlending})
   bank.set(key,mat)
@@ -1095,9 +1128,13 @@ function foliagePixels(pv,w,h){
   const x1=Math.max(0,Math.ceil(l)),x2=Math.min(w,Math.ceil(l+W)),y1=Math.max(0,Math.ceil(t)),y2=Math.min(h,Math.ceil(t+H))
   if(x1>=x2||y1>=y2)continue
   const {width:n,data:b}=obj.material.map.image,glow=obj.userData.lightHalo,f=Math.min(.68,q.w*q.w*.000066)
+  const rows=obj.material.map.userData.rowsX4
   for(let y=y1;y<y2;y++){
-   let row=(n-1-Math.floor((y-t)*n/H))*n
-   for(let x=x1,k=y*w+x1;x<x2;x++,k++){
+   const line=n-1-Math.floor((y-t)*n/H),row=line*n
+   // Expand one pixel to cover rounding at the edge of the projected cutout.
+   const start=rows?Math.max(x1,Math.floor(l+rows[2*line]*W/n)):x1
+   const end=rows?Math.min(x2,1+Math.ceil(l+rows[2*line+1]*W/n)):x2
+   for(let x=start,k=y*w+start;x<end;x++,k++){
     if(d<=depth[k])continue
     const u=(row+Math.floor((x-l)*n/W))*4,alpha=b[u+3]
     if(!alpha)continue
@@ -1664,18 +1701,30 @@ function refresh24(world){
  m.sun.value.subVectors(a.sun.position,a.sun.target.position).normalize()
  m.tint.value.copy(a.sun.color).multiplyScalar(.53*a.sun.intensity)
 }
-function wind24(mat,world){
+// KW-X4. Compose the visible plane in camera space. The CPU only needs to
+// refresh centers and sizes when the visible set changes, even in free look.
+function wind24(mat,world,halo){
  const m=atmosphere24(world)
- mat.customProgramCacheKey=()=> 'kw-leaf-24'
+ mat.customProgramCacheKey=()=>halo?'kw-x4-halo':'kw-x4-leaf'
  mat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{kwTime:m.time,kwWind:m.wind})
-  s.vertexShader='uniform float kwTime,kwWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
+  if(!halo){
+   Object.assign(s.uniforms,{kwTime:m.time,kwWind:m.wind})
+   s.vertexShader='uniform float kwTime,kwWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    #ifdef USE_INSTANCING
+     float phase24=dot(instanceMatrix[3].xz,vec2(.32,.17))+kwTime*1.46;
+     float gust24=sin(phase24)+.32*sin(phase24*2.41+position.y);
+     transformed.x+=kwWind*gust24*uv.y*uv.y;
+     transformed.y+=kwWind*.23*gust24*position.x;
+    #endif`)
+  }
+  s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`
    #ifdef USE_INSTANCING
-    float phase24=dot(instanceMatrix[3].xz,vec2(.32,.17))+kwTime*1.46;
-    float gust24=sin(phase24)+.32*sin(phase24*2.41+position.y);
-    transformed.x+=kwWind*gust24*uv.y*uv.y;
-    transformed.y+=kwWind*.23*gust24*position.x;
+    vec4 mvPosition=modelViewMatrix*instanceMatrix[3];
+    mvPosition.xy+=transformed.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+    gl_Position=projectionMatrix*mvPosition;
+   #else
+    #include <project_vertex>
    #endif`)
  }
 }
@@ -2167,8 +2216,9 @@ function groupCrowns(world){
  for(const [m,items] of classes){
   if(items.length<3)continue
   const mat=new T.MeshBasicMaterial({map:m.map,transparent:m.transparent,alphaTest:m.alphaTest,depthWrite:m.depthWrite,blending:m.blending,side:T.DoubleSide})
-  if(!items[0].userData.lightHalo)wind24(mat,world)
+  wind24(mat,world,items[0].userData.lightHalo)
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,items.length)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   for(const item of items)world.remove(item)
   world.add(mesh);batches.push({mesh,items});m.dispose()
  }
@@ -2200,20 +2250,33 @@ function prepareSurfaces(world,camera){
   last.tier=budget.tier;last.pose.copy(camera.matrixWorld);last.projection.copy(camera.projectionMatrix)
   forestFrustum.setFromProjectionMatrix(forestView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(let {items,mesh} of world.userData.crownGroups){
-   const memo=mesh.userData.billboard24??={rotation:new T.Quaternion(),slots:new Int32Array(items.length).fill(-1)}
-   const turn=!memo.rotation.equals(camera.quaternion)
-   memo.rotation.copy(camera.quaternion)
-   let first=items.length,final=-1,n=0
-   for(let s of items){
-    forestSphere.center.copy(s.position);forestSphere.radius=Math.max(s.scale.x,s.scale.y)*.74
-    if(!forestFrustum.intersectsSphere(forestSphere))continue
-    if(!budget.tier&&s.position.distanceToSquared(camera.position)>2600&&s.id%2)continue
-    if(turn||memo.slots[n]!==s.id){
-     first=Math.min(first,n);final=n;memo.slots[n]=s.id
-     mesh.setMatrixAt(n,forestMatrix.compose(s.position,camera.quaternion,s.scale))
-    }
-    n++
+   // Recycle the final live slot when a crown exits. Inserting a tree
+   // near the start of the row must not shift every later matrix.
+   const memo=mesh.userData.billboard24??={
+    slot:new Int32Array(items.length).fill(-1),index:new Int32Array(items.length),
+    enter:new Int32Array(items.length),n:0
    }
+   const {slot,index,enter}=memo
+   let first=items.length,final=-1,n=memo.n,added=0
+   const put=(at,j)=>{
+    slot[j]=at;index[at]=j
+    const s=items[j]
+    mesh.setMatrixAt(at,forestMatrix.makeScale(s.scale.x,s.scale.y,1).setPosition(s.position))
+    first=Math.min(first,at);final=Math.max(final,at)
+   }
+   for(let j=0;j<items.length;j++){
+    const s=items[j],at=slot[j]
+    forestSphere.center.copy(s.position);forestSphere.radius=Math.max(s.scale.x,s.scale.y)*.74
+    const far=!budget.tier&&s.position.distanceToSquared(camera.position)>2600&&(s.id%2)
+    if(!far&&forestFrustum.intersectsSphere(forestSphere)){
+     if(at<0)enter[added++]=j
+    }else if(at>=0){
+     slot[j]=-1
+     if(at!==--n)put(at,index[n])
+    }
+   }
+   for(let j=0;j<added;j++)put(n++,enter[j])
+   memo.n=n
    mesh.count=n;mesh.frustumCulled=false
    if(final>=first){
     const a=mesh.instanceMatrix
@@ -2769,7 +2832,7 @@ function tree(x,z,y=0,s=1){
  box(0x684237,x,y+1.9*s,z,.36*s,3.8*s,.36*s,0,.05)
  for(let a of [-1,1])box(0x704436,x+a*.63*s,y+3*s,z,.23*s,2*s,.23*s,0,-a*.73)
  for(let j=0;j<5;j++){
-  const a=j*2.4+x,r=1.82*Math.sqrt(j/5),w=s*(3.92-r*.29)
+  const a=j*2.4+x,r=1.82*Math.sqrt(j/5),w=s*(3.92-r*.29)*(.96+.094*sin(.77*x+.37*z+1.3*j))
   canopy(x+r*s*cos(a),y+s*(5.12-r*.71+rnd()*.57),z+r*s*sin(a),w,w*.92,[2,4,1,3][route],j%3)
  }
 }
