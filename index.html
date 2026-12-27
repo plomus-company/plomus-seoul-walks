@@ -68,5 +68,17 @@ html:lang(ja) .paper p,html:lang(zh) .paper p,.paper .note,.stamp{word-break:nor
 @media(max-height:420px) and (max-width:640px){.bottom{flex-direction:row;gap:6px}.bottom .routes{gap:3px}.bottom .ticket{padding:5px;min-height:45px}.bottom .ticket strong{font-size:12px}.bottom #go{min-height:48px;font-size:13px;padding:0 9px}.bottom #go svg{display:none}.fine{font-size:8px}}
 @media(orientation:landscape){.top,.intro,.bottom{left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right))}}
 @media(display-mode:standalone){.fine{bottom:max(1%,env(safe-area-inset-bottom))}.bottom{bottom:max(6%,calc(env(safe-area-inset-bottom) + 22px))}}
+body:not(.play) #world{visibility:hidden}
+body:not(.play) #shade{background:linear-gradient(90deg,#020c17cb,transparent 75%),linear-gradient(0deg,#03111bea,transparent 39%,transparent 71%,#04101b80)}
+body:not(.play) #sky{background-size:cover!important;background-position:center!important}
+body:not(.play) #go,#enterCity{background:#ffda87;color:#17232a;border-radius:16px}
+body:not(.play) #enterCity{border-radius:40px}
+.ticket,.ticket.active{background:linear-gradient(18deg,#030f1aff,#030e1d33),var(--cover) center/cover;color:#fff;border:1px solid #fff6;box-shadow:none}
+.ticket.active{box-shadow:inset 0 0 0 1px #ffda87;border-color:#ffda87}
+.ticket.active span,.ticket span{color:#ffda87}
+.ticket.active strong{color:#fff}
+body:not(.play) h1{font-weight:750;letter-spacing:-.07em}
+.intro p{color:#fff;text-shadow:0 1px 7px #0008}
+@media(orientation:portrait){body:not(.play) #shade{background:linear-gradient(#040f1ac4,#04132852 43%,transparent 58%,#03111bfa)}}
 </style>
 <body><div id="sky"></div><canvas id="world"></canvas><div id="shade"></div><div id="ui"></div><script>/*BUNDLE*/</script></body></html>

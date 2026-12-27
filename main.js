@@ -365,7 +365,8 @@ function bind(id,fn){let e=document.getElementById(id);if(e)e.onclick=fn}
 function clean(){drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;sway=0;dirty=true}
 function home(r=route){
  clean();mode='home';document.body.className='';makeScene(r*3+(r>=2?2:0))
- ui.innerHTML='<div class="top"><div class="brand">'+icon('logo')+'<div>PLOMUS<small>SEOUL WALKS</small></div></div><div class="row">'+chooseLanguage()+btn('help','round','help',L(28))+book()+'</div></div><div class="intro">'+passLink()+'<h1>'+L(29)+'</h1><p>'+M('lead')+'<br>'+T5('headline')+'</p><div class="starts">'+metroButton()+'<button id="quests" class="pill">'+icon('pin')+T5('quest')+' '+(victory()?'★':score5()+'/9')+'</button><button id="closet" class="round" title="'+T5('ward')+'" aria-label="'+T5('ward')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z"/></svg></button></div></div><div class="bottom"><div class="routes">'+routes.map((a,j)=>'<button aria-pressed="'+(j===r)+'" id="r'+j+'" class="ticket '+(j===r?'active':'')+'"><span>'+routeIcon(j)+' '+count(j)+' / 3</span><strong>'+a+'</strong></button>').join('')+'</div><button id="go" class="go">'+(count(r)>0&&count(r)<3?L(34):L(35))+icon('go')+'</button></div><div class="fine">'+L(36)+' · '+(soft?''+L(37)+' 3D':'WebGL 2')+' · '+(canSave?L(38):L(39))+'</div>'
+ sky.style.backgroundImage='url(./scenery-'+r+'.webp)'
+ ui.innerHTML='<div class="top"><div class="brand">'+icon('logo')+'<div>PLOMUS<small>SEOUL WALKS</small></div></div><div class="row">'+chooseLanguage()+btn('help','round','help',L(28))+book()+'</div></div><div class="intro">'+passLink()+'<h1>'+L(29)+'</h1><p>'+M('lead')+'<br>'+T5('headline')+'</p><div class="starts">'+metroButton()+'<button id="quests" class="pill">'+icon('pin')+T5('quest')+' '+(victory()?'★':score5()+'/9')+'</button><button id="closet" class="round" title="'+T5('ward')+'" aria-label="'+T5('ward')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z"/></svg></button></div></div><div class="bottom"><div class="routes">'+routes.map((a,j)=>'<button aria-pressed="'+(j===r)+'" id="r'+j+'" style="--cover:url(./scenery-'+j+'.webp)" class="ticket '+(j===r?'active':'')+'"><span>'+routeIcon(j)+' '+count(j)+' / 3</span><strong>'+a+'</strong></button>').join('')+'</div><button id="go" class="go">'+(count(r)>0&&count(r)<3?L(34):L(35))+icon('go')+'</button></div><div class="fine">AI SCENERY · '+L(36)+' · '+(soft?''+L(37)+' 3D':'WebGL 2')+' · '+(canSave?L(38):L(39))+'</div>'
  bind('passport',()=>passport());bind('quests',missionMenu);bind('closet',wardrobe);bind('enterCity',metro);routes.forEach((a,j)=>bind('r'+j,()=>home(j)))
  bind('go',()=>{let a=[0,1,2].find(n=>!records[r*3+n]);start(r*3+(a??0))});bind('book',album);bind('help',help)
 }
@@ -470,7 +471,7 @@ function cycle(t){
  let dt=clamp((t-prev)/1000,0,.2);prev=t
  if(mode==='mission'){missionTick(dt,t);requestAnimationFrame(cycle);return}
  if(cityMode){if(!document.hidden)cityTick(dt,t);requestAnimationFrame(cycle);return}
- if(!overlay&&!document.hidden){
+ if(mode!=='home'&&!overlay&&!document.hidden){
  elapsed+=dt
  if(mode==='walk'){let old=walking;walk(dt);if(old!==walking)dirty=true}
  if(mode==='shot'){phase+=dt*2.16;$('#needle').style.left='calc('+(50-50*cos(phase))+'% - 2px)'}
@@ -519,7 +520,8 @@ const kilometers=(i=zone)=>(tracks[i].line.total/1000).toFixed(2)+' km'
 function setDistrict(i){
  if(zone!==i&&cityScene){
  const mats=new Set(),geometries=new Set(),shared=new Set(geom.values())
- cityScene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material)mats.add(o.material);if(o.geometry&&!shared.has(o.geometry))geometries.add(o.geometry)})
+ cityScene.background?.dispose?.()
+ cityScene.traverse(o=>{if(o.isDirectionalLight)o.shadow.dispose();if(o.material?.map&&o.material.userData?.stone)o.material.map.dispose();if(o.isInstancedMesh)o.dispose();if(o.material)mats.add(o.material);if(o.geometry&&!shared.has(o.geometry))geometries.add(o.geometry)})
  for(const m of mats){m.map?.dispose();m.dispose()}
  for(const g of geometries)g.dispose()
  actors=[];signTextures.length=0;navMesh=null;cityScene=null;grid.clear();windowBuffers=[]
@@ -597,6 +599,11 @@ function buildWorld(){
  cityScene=new T.Scene();worldCam=new T.PerspectiveCamera(53,innerWidth/innerHeight,.24,560)
  hemi=new T.HemisphereLight(0xfff5e7,0xd1bbab,1.9);keyLight=new T.DirectionalLight(0xffedcd,1.92);keyLight.position.set(-42,71,20);cityScene.add(hemi,keyLight)
  if(!gl)return
+ keyLight.castShadow=true
+ cityScene.add(keyLight.target)
+ Object.assign(keyLight.shadow.camera,{left:-75,right:75,bottom:-75,top:75,near:1,far:300})
+ keyLight.shadow.camera.updateProjectionMatrix()
+ keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.bias=-.00035;keyLight.shadow.normalBias=.07
  let state=[sc,mat,luminous,batch,hero,limbs,seed,route,night]
  sc=cityScene;mat=new T.MeshLambertMaterial({flatShading:true});luminous=new T.MeshBasicMaterial();batch=new Map();seed=2673;route=1;night=false
  const tiles=new Map()
@@ -620,14 +627,14 @@ function buildWorld(){
  for(let j=0;j<ct;j++){let p=mix2(a,b,j/ct),q=mix2(a,b,(j+1)/ct);tile(...p)
  quad(c,side(p,1),side(q,1),side(q,-1),side(p,-1))}
  }
- let pitch=zone===1?5:10;for(let x=-220;x<1080;x+=pitch)for(let z=-490;z<640;z+=pitch){tile(x,z);quad(zone===1?0x99b477:0xb9c593,point([x,z],0),point([x,z+pitch],0),point([x+pitch,z+pitch],0),point([x+pitch,z],0))}
- if(zone===2){tile(420,-12);cap(mapData.water,0x3697b9,.052,true)}
- for(let p of mapData.parks){tile(...p[0]);cap(p,0x87b771,.089,true)}
+ let pitch=zone===1?5:10;for(let x=-220;x<1080;x+=pitch)for(let z=-490;z<640;z+=pitch){tile(x,z);quad(zone===1?0x788e5e:0xadb297,point([x,z],0),point([x,z+pitch],0),point([x+pitch,z+pitch],0),point([x+pitch,z],0))}
+ if(zone===2){tile(420,-12);cap(mapData.water,0x33788a,.052,true)}
+ for(let p of mapData.parks){tile(...p[0]);cap(p,0x789853,.089,true)}
  for(let [line,type] of ways){
  for(let j=1;j<line.length;j++){
  let a=line[j-1],b=line[j],w=[1.69,3.37,5.9][type]
  ribbon(a,b,w+.56,0xede1c6,.13)
- ribbon(a,b,w,[0xf0ceb0,0xaba7a3,0x647687][type],.19+type*.015)
+ ribbon(a,b,w,[0xdac9b5,0xa39f99,0x565f65][type],.19+type*.015)
  if(type===2){ribbon(a,b,.095,0xffd272,.3);for(let s of [-1,1])ribbon(a,b,.075,0xe7e8db,.33,s*(w-.4))}
  }}
  for(let line of mapData.walls)for(let i=1;i<line.length;i++){
@@ -654,6 +661,10 @@ function buildWorld(){
  let u=mix2(A,B,(k+.21)/m),w=mix2(A,B,(k+.79)/m),y=top-1.05-r*3.1
  if((k+2*r+j)%3!==0)buf.lamp.push(buf.c.length);let pane=type===1?0x805642:pick([0x527686,0x7496a0,0x3f6276,0xffd78a])
  quad(pane,xyz(u,y-1.3),xyz(w,y-1.3),xyz(w,y),xyz(u,y))
+ if(type!==1&&r<3){
+ const sill=push(u,.05),endSill=push(w,.05)
+ quad(0x969089,xyz(sill,y-1.405),xyz(endSill,y-1.405),xyz(endSill,y-1.3),xyz(sill,y-1.3))
+ }
  if(type===1){let q=mix2(u,w,.46),o=mix2(u,w,.55);quad(0xf8d290,xyz(push(q,.03),y-1.16),xyz(push(o,.03),y-1.16),xyz(push(o,.03),y-.1),xyz(push(q,.03),y-.1))}
  }}
  if(type===1&&longest<35){
@@ -668,8 +679,20 @@ function buildWorld(){
  }
  }else if(h>=7&&longest>8){box(0xc3c3b5,c[0],top+.55,c[1],3,1.1,2)}
  }
- const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
- for(let {p,c,lamp:lit} of tiles.values()){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingSphere();sc.add(new T.Mesh(g,material));windowBuffers.push([g.attributes.color,lit,lit.map(j=>c.slice(j,j+3))])}
+ const grain=document.createElement('canvas');grain.width=grain.height=256
+ const paper=grain.getContext('2d');paper.fillStyle='#efefec';paper.fillRect(0,0,256,256)
+ let grit=526
+ for(let j=0;j<24576;j++){
+ grit=grit*16807%2147483647;paper.fillStyle='rgba(45,39,31,'+(.17*(grit%64)/64)+')'
+ paper.fillRect(grit%256,(grit>>9)%256,1.6,1.5)
+ }
+ const surface=new T.CanvasTexture(grain);surface.wrapS=surface.wrapT=T.RepeatWrapping;surface.colorSpace=T.SRGBColorSpace
+ const material=new T.MeshLambertMaterial({map:surface,vertexColors:true,side:T.DoubleSide,flatShading:true})
+ material.userData.stone=true
+ for(let {p,c,lamp:lit} of tiles.values()){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingSphere();const uv=[]
+ for(let j=0;j<p.length;j+=3)uv.push((p[j]+p[j+1]*.6)/5,(p[j+2]+p[j+1]*.73)/5)
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const block=new T.Mesh(g,material);block.receiveShadow=block.castShadow=true;sc.add(block);windowBuffers.push([g.attributes.color,lit,lit.map(j=>c.slice(j,j+3))])}
  // Position the original game models at the mapped gate and watchtower footprints.
  function landmark(drawFn,x,z,s,rotation=0){
  let orig=sc,holder=group();sc=holder;drawFn();flush();sc=orig;holder.position.copy(geoVec([x,z],.15));holder.rotation.y=rotation;holder.scale.setScalar(s)
@@ -991,7 +1014,17 @@ function lightCity(){
  if($('#day'))$('#day').textContent=['☀　'+L(160)+'','◒　'+L(161)+'','☾　'+L(162)+''][timeOfDay]
  if($('#climate'))$('#climate').textContent=[L(163),L(164),L(165)][skyMode]
  let hue=skyMode&&timeOfDay===0?0xadbecd:[0xc5e4ec,0xffc6a3,0x20335b][timeOfDay]
- cityScene.background=new T.Color(hue);cityScene.fog=new T.Fog(hue,skyMode?48:zone?144:72,skyMode?225:zone?500:336)
+ cityScene.background?.dispose?.()
+ if(gl){
+ const dome=document.createElement('canvas');dome.width=256;dome.height=512
+ const q=dome.getContext('2d'),ramp=q.createLinearGradient(0,0,0,320)
+ const tones=(skyMode?['#607386','#94a6b2']: [['#2465a1','#88bce3'],['#374f80','#ee9a73'],['#070f22','#23365a']][timeOfDay])
+ ramp.addColorStop(0,tones[0]);ramp.addColorStop(.55,tones[1]);ramp.addColorStop(1,'#'+hue.toString(16).padStart(6,'0'))
+ q.fillStyle=ramp;q.fillRect(0,0,256,512)
+ const skyTexture=new T.CanvasTexture(dome);skyTexture.colorSpace=T.SRGBColorSpace
+ cityScene.background=skyTexture;keyLight.userData.refresh=true
+ }else cityScene.background=new T.Color(hue)
+ cityScene.fog=new T.Fog(hue,skyMode?48:zone?144:72,skyMode?225:zone?500:336)
  for(let [attr,lit,day] of windowBuffers){
  let a=attr.array
  for(let i=0;i<lit.length;i++){
@@ -1046,6 +1079,12 @@ function cityDraw(dt,force=false){
  weatherObj.position.copy(cameraAt);let pos=weatherObj.geometry.attributes.position
  for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*(skyMode===1?35:4.2);pos.setY(i,y<-6?55:y)}
  pos.needsUpdate=true
+ }
+ // Update the fixed sun shadow only when the walker leaves the central patch.
+ if(force||keyLight.target.position.distanceToSquared(cameraAt)>625||keyLight.userData.refresh){
+  keyLight.target.position.copy(cameraAt)
+  keyLight.position.copy(cameraAt).add(v(-68,timeOfDay===1?57:116,44))
+  keyLight.userData.refresh=false;gl.shadowMap.needsUpdate=true
  }
  gl.render(cityScene,worldCam)
 }

@@ -19,3 +19,8 @@ src=src.replace("</body></html>",P("portal-links.html").read_text()+"</body></ht
 (web/'korea').mkdir(exist_ok=True)
 shutil.copyfile('directory/index.html',web/'korea/index.html')
 (web/'sw.js').write_text(P('worker.js').read_text().replace('__REVISION__','06-links-'+str(zlib.crc32(src.encode()))))
+
+# Locally packaged artwork for this region, also available offline.
+for key,value in json.loads(P('assets/scenery.json').read_text()).items():
+ assert key in {f'scenery-{j}.webp' for j in range(4)}
+ (target/key).write_bytes(base64.b64decode(value,validate=True))
