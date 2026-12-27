@@ -415,7 +415,7 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={build:'KW3.0-RC2',rendererBuild:'KW2.5-RC2',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
+   report8={build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
     minFps:complete?stable[0].fps:null,slowFrames:valid.reduce((n,r)=>n+r.over50ms,0),
     endToStartFpsRatio:complete&&runs>=6?valid.slice(-3).reduce((n,r)=>n+r.fps,0)/valid.slice(0,3).reduce((n,r)=>n+r.fps,0):null,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
@@ -500,11 +500,40 @@ function canopy(x,y,z,w,h,theme,variant=0){
      paint(96+(cx-96)*t+Math.sin(t*3.1)*(cx-96)*.087,34+(cy-34)*t,1.58-t,0x433a2a,theme===3?.5:1)
     }
    }
+   // Bake individual leaf facets once per shared texture. The front and
+   // back halves catch different light, with a thin vein along the midrib.
+   const stamps=[],needle=theme===4||theme===3
+   for(let k=0;k<24;k++){
+    const a=k*Math.PI/8,cs=Math.cos(a),sn=Math.sin(a)
+    const length=(2.15+(k>>3)*.94)*(needle?1.16:1)
+    const width=length*(needle?.39:theme===2?.72:.58)
+    const stamp=[]
+    for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){
+     const along=(x*cs+y*sn)/length,across=(y*cs-x*sn)/width
+     if(along*along+Math.abs(across)**1.58>1)continue
+     const vein=Math.abs(across)<.11
+     const lit=vein?1.11:across>0?1.01+.13*cs:.91-.1*cs
+     stamp.push(x,y,lit-.052*Math.abs(along))
+    }
+    stamps.push(stamp)
+   }
    for(let {cx,cy,r} of buds){
-    for(let k=0;k<154;k++){
+    const slope=(cx-96)*-.005
+    for(let k=0;k<148;k++){
      const a=rnd()*6.283,d=Math.sqrt(rnd()),u=Math.sin(a)*d,v=Math.cos(a)*d
-     const f=.455+(cy-95)*.0045-.18*u+.23*v+.41*(rnd()-.5)+.055*Math.sin(11*u+v*6)
-     paint(cx+u*r*1.08,cy+v*r,(.8+rnd()*2.49)*(theme===4?.80:1),palettes[Math.max(0,Math.min(4,Math.floor(f*5)))],.79+rnd()*.29)
+     const x=Math.round(cx+u*r*1.08),y=Math.round(cy+v*r)
+     const f=.445+(cy-95)*.0043-.12*u+.22*v+.36*(rnd()-.5)+.058*Math.sin(11*u+v*6)
+     const c=palettes[Math.max(0,Math.min(4,Math.floor(f*5)))]
+     const size=Math.floor(rnd()*3)
+     const turn=Math.floor(8*(slope+.37*v+.44*u+.57*rnd()))&7
+     const stamp=stamps[size*8+turn],sun=.87+rnd()*.25-.12*d*d
+     for(let j=0;j<stamp.length;j+=3){
+      const xx=x+stamp[j],yy=y+stamp[j+1]
+      if(xx<0||xx>=n||yy<0||yy>=n)continue
+      const p=(yy*n+xx)*4,g=sun*stamp[j+2]
+      buf[p]=Math.min(255,(c>>16)*g);buf[p+1]=Math.min(255,((c>>8)&255)*g)
+      buf[p+2]=Math.min(255,(c&255)*g);buf[p+3]=255
+     }
     }
    }
   }
@@ -835,6 +864,7 @@ function setup8(el,playing,course){
  }})
  el.querySelector('.air8').insertAdjacentHTML('afterend','<p>'+L6('빛에서 ‘하루 여행’을 선택하면 걸음에 따라 아침에서 밤으로 바뀝니다. 길에 표시된 화살표를 따라 옆으로 걸으면 전망 데크에 도착합니다.','Choose Day cycle under Light to walk from dawn to night. Follow the arrow sideways to the lookout.','光の「一日の旅」で歩くにつれて朝から夜へ。矢印に沿って横に進むと展望台です。','选择光线中的“一日游”，沿途从清晨走到夜晚。按箭头横向走向观景台。')+'</p>')
  el.querySelector('.air8').insertAdjacentHTML('afterend',journal24(course))
+ el.querySelector('.heading6').insertAdjacentHTML('afterend',photoGuide25(course,playing))
  if(playing)return
  if(typeof location!=='undefined'&&location.pathname?.includes('/lab25/')){
   el.querySelector('.air8').insertAdjacentHTML('beforebegin','<p><a href="../../">시험판으로 돌아가기 · 측정 기록 보기</a></p>')
@@ -899,6 +929,41 @@ function collect24(course,x,z){
  try{localStorage.setItem(key,String(bits))}catch{info=' · '+L6('이번 접속만','Session only','今回のみ','仅本次')}
  return '<p>✓ '+viewName24(b.id)+' · '+viewTitle24()+' '+(bits===3?2:1)+'/2'+info+'</p>'
 }
+// Sample only on opening Field notes. Distances are local game units.
+function photoGuide25(course,playing){
+ const bits=visited24(course),first=hasFrame25(course)
+ const done=Number(first)+(bits&1)+(bits>>1)
+ const heading=done===3?viewTitle24():L6('다음 촬영지','Next photo stop','次の撮影スポット','下一处拍照点')
+ const card=(name,line)=>'<section style="margin:8px 0 14px;padding:12px 14px;border-radius:14px;background:#173d3c;overflow-wrap:anywhere"><small style="color:#ddffa5">'+heading+' · '+done+'/3</small><div style="font-size:16px;font-weight:700">'+escape6(name)+'</div><p style="margin-top:4px;color:#e0f0ed">'+escape6(line)+'</p></section>'
+ if(done===3)return card('✓ '+L6('세 곳 모두 촬영했어요','All three stops captured','3か所すべて撮影済み','已拍摄全部三处风景'),L6('풍경 수첩에서 다른 코스의 촬영 기록을 확인하세요.','Check the view journal for other routes.','風景手帳で他のコースの記録も確認できます。','可在风景手册中查看其他路线的记录。'))
+ if(!playing)return card(!first?frameName25():viewName24(bits&1),L6('산책 중 현장 자료를 열면 가까운 미촬영 지점까지 가는 방법을 볼 수 있어요.','Open Field notes during your walk for directions to the nearest missing photo.','散策中に現地資料を開くと、最寄りの未撮影スポットへの行き方が分かります。','漫步时打开实景资料，即可查看前往最近未拍摄地点的路线。'))
+ const pair=sc?.userData.decks24,mark=sc?.userData.frame25
+ if(!pair||!Number.isFinite(mark))return ''
+ const u=capital6?px:x,v=capital6?pz:z,yaw=capital6?look:viewYaw
+ const spots=[]
+ if(!first)spots.push({name:frameName25(),center:mark,side:0})
+ for(const b of pair)if(!(bits&(1<<b.id)))spots.push({...b,name:viewName24(b.id)})
+ const inside=Math.abs(u)>pair[0].edge-.38
+ const routes=spots.map(b=>{
+  const dz=b.center-v,here=b.side?u*b.side>b.edge+.25&&Math.abs(dz)<=1.58:atFrame25(u,v)
+  const across=b.side?b.side*(b.edge+.55)-u:-u
+  // Exit a side bay before moving along the main path.
+  const exit=inside&&(!b.side||u*b.side<0||Math.abs(dz)>1.55)
+  const delta=exit?-u:Math.abs(dz)>1.1?0:across
+  const along=exit||delta?0:dz
+  const len=here?0:Math.abs(dz)+(exit?Math.abs(u)+Math.abs(across+u):Math.abs(across))
+  return {b,here,exit,delta,along,len}
+ })
+ const {b,here,exit,delta,along,len}=routes.sort((a,b)=>a.len-b.len)[0]
+ if(here)return card(b.name,L6('지금 이 자리에서 풍경 사진을 찍으세요.','Take a scenic photo right here.','ここで風景写真を撮りましょう。','就在这里拍下风景。'))
+ const angle=Math.atan2(delta,-along)+yaw
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/Math.PI)%8+8)%8]
+ const guide=exit?L6('먼저 본길 중앙으로 돌아가세요.','Return to the middle of the main path first.','まず本道の中央に戻りましょう。','请先回到主路中央。'):
+  !b.side?L6('길 중앙의 황동 마름모를 찾으세요.','Find the brass diamond in the middle of the path.','道の中央にある真ちゅうの菱形が目印です。','找到路中央的黄铜菱形。'):
+  along?L6('본길을 따라 샛길 입구까지 이동하세요.','Follow the main path to the side trail.','本道を進み、脇道の入り口へ。','沿主路走到岔路口。'):
+  L6('샛길 안쪽으로 들어가세요.','Move into the side trail.','脇道の奥へ進みましょう。','走进支路。')
+ return card(b.name+' · '+L6('게임 내 약','In game ≈','ゲーム内 約','游戏内约')+' '+Math.max(1,Math.round(len))+' m',L6('조이스틱','Stick','スティック','摇杆')+' '+arrow+'　'+guide)
+}
 function journal24(course){
  const all=course==null,n=capital6?12:3
  let rows='',count=0
@@ -907,6 +972,7 @@ function journal24(course){
   const bits=visited24(j)
   count+=(bits&1)+(bits>>1)
   rows+='<p style="margin:.45em 0">'+(all?escape6(capital6?stops[j][0]:D.places[j].name)+'<br>':'')+
+    (all?(hasFrame25(j)?'✓ ':'○ ')+frameName25()+'　':'')+
     (bits&1?'✓ ':'○ ')+viewName24(0)+'　'+(bits&2?'✓ ':'○ ')+viewName24(1)+'</p>'
  }
  const found=Array.from({length:n},(_,j)=>j).filter(j=>(all||j===course)&&hasFrame25(j)).length
@@ -1053,7 +1119,7 @@ function waves24(mesh){
  const mat=mesh.material,m=atmosphere24(sc)
  sc.userData.water8=mat
  mat.userData.water221=true;mat.roughness=.29;mat.metalness=.13
- mat.customProgramCacheKey=()=> 'kw-waves-25'
+ mat.customProgramCacheKey=()=> 'kw-waves-25c'
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{kwTime:m.time,kwSky:m.sky,kwSun:m.sun,kwTint:m.tint})
   s.vertexShader='uniform float kwTime; varying vec3 kwPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -1061,12 +1127,17 @@ function waves24(mesh){
    float sea24=sin(dot(position.xz,vec2(.69,.84))+kwTime*1.25);
    float swell24=sin(dot(position.xz,vec2(-.53,1.41))-kwTime*1.93);
    transformed.y+=sea24*.027+swell24*.013;
-   kwPoint=transformed;`)
+   kwPoint=(modelMatrix*vec4(transformed,1.)).xyz;`)
   s.fragmentShader='uniform float kwTime; uniform vec3 kwSky,kwSun,kwTint; varying vec3 kwPoint;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 eye24=normalize(cameraPosition-kwPoint);
-   vec2 slope24=cos(mat2(.94,.57,1.91,-2.27)*kwPoint.xz+kwTime*vec2(1.67,-1.23));
-   slope24+=.39*cos(mat2(4.7,-6.8,8.1,4.3)*kwPoint.xz+kwTime*vec2(-2.2,2.9));
-   vec3 n24=normalize(vec3(.091*slope24.x,1.,.124*slope24.y));
+   // Large-wave slopes follow the vertex displacement. Fade fine chop at distance.
+   vec2 phase25=vec2(dot(kwPoint.xz,vec2(.69,.84)),dot(kwPoint.xz,vec2(-.53,1.41)))+kwTime*vec2(1.25,-1.93);
+   vec2 big25=cos(phase25)*vec2(.027,.013);
+   vec2 slope24=big25.x*vec2(.69,.84)+big25.y*vec2(-.53,1.41);
+   vec2 chop25=cos(mat2(4.7,-6.8,8.1,4.3)*kwPoint.xz+kwTime*vec2(-2.2,2.9));
+   vec3 delta25=cameraPosition-kwPoint;
+   slope24+=chop25*vec2(.039,.055)*(1.-smoothstep(196.,1600.,dot(delta25,delta25)));
+   vec3 n24=normalize(vec3(-slope24.x,1.,-slope24.y));
    float rim24=1.-clamp(dot(eye24,n24),0.,1.);
    vec3 refl24=reflect(-eye24,n24);
    float h25=clamp(dot(refl24,kwSun),0.,1.);
@@ -1270,7 +1341,7 @@ function surface25(material,kind){
  if(material.userData.grain25)return
  material.userData.grain25=true
  const glass=kind===10,wood=kind===1||kind===7
- material.customProgramCacheKey=()=>glass?'kw25-window':wood?'kw25-wood':'kw25-stone'
+ material.customProgramCacheKey=()=>glass?'kw25c-window':wood?'kw25c-wood':'kw25c-stone'
  material.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 anchor25;\n'+s.vertexShader.replace('#include <project_vertex>',`
    vec4 anchored25=vec4(transformed,1.);
@@ -1282,10 +1353,14 @@ function surface25(material,kind){
   const wash=glass?`
    float rim25=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
    vec3 sheen25=mix(vec3(.047,.061,.067),vec3(.21,.33,.45),smoothstep(0.,21.,anchor25.y));
-   outgoingLight+=sheen25*(.10+.46*rim25*rim25);
+   vec3 mirrored25=reflect(-normalize(vViewPosition),normal);
+   float up25=dot(mirrored25,viewMatrix[1].xyz);
+   float band25=smoothstep(-.09,.18,up25);
+   outgoingLight+=mix(vec3(.018,.029,.023),sheen25,band25)*(.12+.51*rim25*rim25);
    `:`
    float patch25=sin(dot(anchor25,vec3(1.29,.57,.79)))*sin(dot(anchor25,vec3(.31,1.12,-.32)));
-   float foot25=1.-smoothstep(-.14,.68,anchor25.y);
+   // Uneven height of the darkened lower edge of timber and masonry.
+   float foot25=1.-smoothstep(-.14,.66+.16*patch25,anchor25.y);
    outgoingLight*=vec3(1.)+patch25*vec3(.068,.052,.036)-foot25*vec3(.11,.077,.094);
    `+(wood?`
     float ring25=sin(32.*(anchor25.y+.035*patch25)+3.*anchor25.z);
@@ -2025,7 +2100,9 @@ function camera(){
  }else if(photo){
   cam.fov=(f<.9?82:64)/zoom;cam.position.set(px,1.62,pz);cam.lookAt(offset,(idx===8?12.4:ht*.98)+framing,0)
  }else{
-  cam.fov=f<.9?76:66;cam.position.set(px,1.62+(!freeLens?motion((.011*sin(step*2)-.002*sin(step*4))*(sc.userData.pace25||0)):0),pz)
+  const pace25=freeLens?0:motion(sc.userData.pace25||0)
+  const shift25=.008*sin(step)*pace25
+  cam.fov=f<.9?76:66;cam.position.set(px+cos(look)*shift25,1.62+(.011*sin(step*2)-.002*sin(step*4))*pace25,pz-sin(look)*shift25)
   cam.rotation.set(-.035+head,look,0,'YXZ')
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -2033,6 +2110,11 @@ function camera(){
 // Software path for devices without WebGL2. Reject off-screen instances,
 // interpolate inverse depth and clip triangles crossing the near plane.
 let frame,depth,pixels
+// Exact 8-bit Eco shading table shared across materials and courses.
+const ecoShade25=new Uint8Array(65536)
+for(let ch=0;ch<256;ch++)for(let i=0;i<256;i++){
+ ecoShade25[(ch<<8)+i]=Math.min(255,ch*((i*3+118)>>2)>>7)
+}
 function raster(a,b,c,color,w,h,texture){
  const ax=a[0],ay=a[1],bx=b[0],by=b[1],cx=c[0],cy=c[1]
  const dy1=by-cy,dy2=cy-ay,dx1=cx-bx,dx2=ax-cx,area=dy1*dx2+dx1*(ay-cy)
@@ -2075,6 +2157,22 @@ function raster(a,b,c,color,w,h,texture){
    from=Math.ceil(from);to=Math.floor(to)
    if(from>to)continue
    u+=from*du;q+=from*dv
+  }
+  // For long Eco spans clipping already removed pixels outside the triangle.
+  // Keep the original order of interpolation and the same inverse-depth test.
+  if(spans&&texture&&!budget.tier){
+   let k=y*w+x0+from
+   const stop=y*w+x0+to
+   for(;k<=stop;k++,u+=du,q+=dv){
+    const d=u*A+q*B+C
+    if(d<=depth[k])continue
+    depth[k]=d
+    const iz=1/d
+    const ix=((u*ua+q*ub+uc)*iz+8388608)&mask,iy0=((u*va+q*vb+vc)*iz+8388608)&mask
+    const l=buf[iy0*sz+ix]
+    pixels[k]=0xff000000|ecoShade25[(red<<8)+l]|(ecoShade25[(green<<8)+l]<<8)|(ecoShade25[(blue<<8)+l]<<16)
+   }
+   continue
   }
   for(let x=from,k=y*w+x0+from;x<=to;x++,k++,u+=du,q+=dv){
    if(!spans&&(u< -eps||q< -eps||u+q>1+eps))continue
@@ -2299,7 +2397,7 @@ function walk(dt){
  }
  const ox=px,oz=pz;let d=Math.max(1,Math.hypot(x,dz));[px,pz]=deckMove23(px,pz,dt*x*1.84/d,dt*dz*1.84/d,end,end+span+2);walking=Math.hypot(px-ox,pz-oz)>.0001
  const prev25=sc.userData.pace25||0
- sc.userData.pace25=prev25+((walking?1:0)-prev25)*(1-Math.exp(-dt*13))
+ sc.userData.pace25=prev25+((walking?Math.min(1,Math.hypot(px-ox,pz-oz)/Math.max(.0001,1.84*dt)):0)-prev25)*(1-Math.exp(-dt*13))
  if(!walking&&prev25>.004)dirty=true
  if(walking){step+=Math.hypot(px-ox,pz-oz)*4.08;if(auto&&!drag){look=Math.atan2(sin(look),cos(look))*Math.exp(-dt*3);head*=Math.exp(-dt*3)}}
  seals8.update(px,pz,idx)
