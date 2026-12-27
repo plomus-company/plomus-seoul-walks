@@ -34,11 +34,11 @@ b.tap('#answer0');b.tap('#answer1');b.tap('#ok');b.tap('#leave');b.reload()
 assert '39/39' in b.inner_text('#passport');b.tap('#passport')
 with b.expect_download() as d:b.tap('#pickup')
 assert d.value.path().stat().st_size>20000
-b.tap('#passWard');b.tap('#wear3');b.tap('#closetDone');b.reload()
+b.reload()
 b.tap('#help')
 with b.expect_download() as d:b.tap('#backup')
 saved=json.loads(d.value.path().read_text())
-assert saved['items']==old['items'] and saved['extra']=={'steps':[3,3,3],'suit':3}
+assert saved['items']==old['items'] and saved['extra']=={'steps':[3,3,3],'suit':2}
 for a,c in zip(saved['cities'],old['cities']):assert a['pics']==c['pics'] and a['stamp']
 assert not errors,errors
 print('PASS missing stamp, 38 to 39, all 27 JPEGs unchanged, gold and certificate')

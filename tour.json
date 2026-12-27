@@ -5,12 +5,6 @@
   "街のミッション",
   "城市任务"
  ],
- "ward": [
-  "옷장",
-  "Outfits",
-  "着替え",
-  "衣橱"
- ],
  "headline": [
   "세 지역을 걷고, 아홉 가지 미션에 도전하세요.",
   "Explore three districts and take on nine missions.",
@@ -240,10 +234,10 @@
   "首尔探险家"
  ],
  "earn": [
-  "사진 27장, 도장 3개, 미션 9개를 모두 모으면 기념증과 황금 의상이 열립니다.",
-  "Collect 27 photos, 3 stamps and 9 mission marks to unlock a certificate and gold outfit.",
-  "写真27枚、スタンプ3個、ミッション9個で記念証と金色の衣装を獲得。",
-  "集齐27张照片、3枚印章并完成9项任务，解锁纪念证书和金色服装。"
+  "사진 27장, 도장 3개, 미션 9개를 모두 모으면 완주 기념증을 받습니다.",
+  "Collect 27 photos, 3 stamps and 9 mission marks to unlock a certificate.",
+  "写真27枚、スタンプ3個、ミッション9個で記念証を獲得。",
+  "集齐27张照片、3枚印章并完成9项任务，解锁纪念证书。"
  ],
  "award": [
   "완주 기념증 받기",
@@ -252,10 +246,10 @@
   "下载纪念证书"
  ],
  "reward": [
-  "서울 한 바퀴 완주! 황금 의상이 열렸습니다.",
-  "Journey complete! Your gold outfit is unlocked.",
-  "全行程を達成！金色の衣装を獲得しました。",
-  "全程完成！金色服装已解锁。"
+  "서울 한 바퀴 완주! 기념증을 저장하세요.",
+  "Journey complete! Save your certificate.",
+  "全行程を達成！記念証を保存しましょう。",
+  "全程完成！请保存纪念证书。"
  ],
  "restart": [
   "다시 체험",
@@ -269,42 +263,6 @@
   "一覧へ",
   "任务列表"
  ],
- "equip": [
-  "착용 중",
-  "Wearing",
-  "着用中",
-  "已穿戴"
- ],
- "out0": [
-  "귤빛 산책복",
-  "Citrus hiker",
-  "みかん色の散歩服",
-  "橘色徒步装"
- ],
- "out1": [
-  "비취 한복",
-  "Jade hanbok",
-  "翡翠色の韓服",
-  "翡翠韩服"
- ],
- "out2": [
-  "남빛 선원복",
-  "Navy sailor",
-  "紺の船乗り服",
-  "海军蓝水手服"
- ],
- "out3": [
-  "황금 탐험가",
-  "Gold explorer",
-  "黄金の探検家",
-  "金色探险家"
- ],
- "lock": [
-  "전체 완주 보상",
-  "Complete the journey",
-  "全行程達成で獲得",
-  "全程完成奖励"
- ],
  "info": [
   "자동 이동이나 방향키로 빛나는 표시에 다가가세요. 드래그로 둘러보고 목표에서 행동 버튼을 누르세요. 유람선은 항로를 따라 움직입니다. 게임용으로 구성한 가상 공간입니다.",
   "Use auto-move or the arrows to reach the glowing mark. Drag to look around and tap the action button at each stop. The boat follows a fixed route. Scenes are fictionalized.",
@@ -316,12 +274,6 @@
   "Photos",
   "写真",
   "照片"
- ],
- "ask": [
-  "미션과 옷장",
-  "Missions & outfits",
-  "ミッションと着替え",
-  "任务与衣橱"
  ],
  "shop": [
   "모의 주문 · 실제 결제 없음",

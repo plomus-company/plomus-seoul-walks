@@ -18,7 +18,8 @@ old=dict(format='plomus.walks.1',items=[items[str(i)] for i in range(12)],trip=c
 new=dict(format='plomus.walks.2',items=old['items'],cities=cities)
 b=fresh('mtest.html')
 for i in range(3):b.evaluate('i=>testScene(i)',i)
-earned=b.evaluate('JSON.parse(localStorage.getItem("plomus:extra:05"))');assert earned=={'steps':[3,3,3],'suit':2}
+earned=b.evaluate('JSON.parse(localStorage.getItem("plomus:extra:05"))');assert earned=={'steps':[3,3,3],'suit':0}
+earned['suit']=2  # Emulate a passport exported before steady view.
 b.close()
 b=fresh('Seoul_Explorer_06.html')
 def upload(t):b.locator('#fileIn').set_input_files({'name':'test.json','mimeType':'application/json','buffer':json.dumps(t).encode()})
@@ -44,13 +45,13 @@ b.click('#close');merge(complete,27);b.click('#quests')
 with b.expect_download() as medal:b.click('#award')
 medal.value.save_as('certificate.png')
 png=P('certificate.png').read_bytes();assert png.startswith(b'\x89PNG') and len(png)>20000 and int.from_bytes(png[16:20],'big')==1280 and int.from_bytes(png[20:24],'big')==820
-b.click('#outfits');b.click('#wear3');b.click('#closetDone');b.reload()
+b.reload()
 b.click('#help')
 with b.expect_download() as backup:b.click('#backup')
 restored=json.loads(backup.value.path().read_text())
-assert restored==dict(complete,extra={'steps':[3,3,3],'suit':3})
+assert restored==dict(complete,extra={'steps':[3,3,3],'suit':2})
 b.close();b=fresh('Seoul_Explorer_06.html');merge(restored,27)
-b.click('#closet');assert b.locator('#wear3.on').count()==1
-print('PASS 05 award PNG, gold suit, full roundtrip',len(png))
+assert b.locator('#closet').count()==0
+print('PASS 05 award PNG, legacy record, full roundtrip',len(png))
 print('PASS 27/27, 3 stamps, corrupt rejected, exported',len(json.dumps(obj).encode()))
 b.close();browser.close()

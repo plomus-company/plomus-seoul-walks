@@ -126,7 +126,7 @@ function fieldPanel6(course,playing=false){
 // Only the interval between actual animation callbacks is reported as FPS.
 // A WebGL render call submits commands, it does not time GPU completion.
 let lastKey7='',serial7=0
-function testKey7(course){return [course,budget.mode,innerWidth,innerHeight,...climate8].join('/')}
+function testKey7(course){return [course,budget.mode,innerWidth,innerHeight,steadyPOV,...climate8].join('/')}
 function analyse7(samples){
  const p=(data,q)=>data.slice().sort((a,b)=>a-b)[Math.ceil(data.length*q)-1]
  const elapsed=[],cost=[],outside=[]
@@ -172,7 +172,6 @@ function bench6(course,runs=1){
  running6=true
  const key=testKey7(course),ticket=++serial7
  const panel=document.createElement('div'),samples=[]
- const oldView=capital6?first:firstView
  const oldRoute=capital6?route:i
  panel.className='meter6'
  panel.innerHTML='<span>3D · 10 s</span><button aria-label="Stop">×</button>'
@@ -190,13 +189,13 @@ function bench6(course,runs=1){
    running6=false;ui.style.display='';panel.remove()
    document.removeEventListener?.('visibilitychange',stopHidden)
    budget.last=budget.slow=budget.fast=budget.cost=0
-   if(capital6){first=oldView;home(oldRoute)}else{firstView=oldView;menu(oldRoute)}
+   home(oldRoute)
    if(cancel)return
    const valid=history.filter(Boolean)
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={build:'KW2.1-30m',startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
+   report8={build:'KW2.2-POV',view:'first-person',steady:steadyPOV,startup:{...timing21,requested:undefined},validRuns:stable.length,complete,atLeast30:complete&&valid.every(a=>a.fps>=30),atLeast60:complete&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality:budget.tier,climate:[...climate8],durationMs:performance.now()-startTime,history,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
     navigationMs:performance.getEntriesByType?.('navigation')[0]?.domContentLoadedEventEnd||null}
    lastKey7=key;last6=format7(r,course,size)
@@ -231,8 +230,7 @@ function bench6(course,runs=1){
    const next=Math.ceil(10-s)
    if(seconds!==next){seconds=next;panel.querySelector('span').textContent=(gl?'WebGL 2':'CPU')+' · '+(pass+1)+'/'+runs+' · '+next+' s'}
    const begin=performance.now()
-   if(capital6){first=s>=5;elapsed=s;step=s*6;walking=true;pz=end+span*(1-s*.087);px=0;camera();draw()}
-   else{firstView=s>=5;walkPhase=s*6;stepRate=1;render(s,false,false,0,55-s*3.76,true)}
+   elapsed=s;step=s*6;walking=true;pz=end+span*(1-s*.087);px=0;camera();draw()
    if(s>=1)samples.push({begin,draw:performance.now()-begin})
    requestAnimationFrame(measureFrame)
  }
@@ -240,46 +238,6 @@ function bench6(course,runs=1){
 }
 
 
-// Ground projection follows the rig, including the lifted knee and swinging wrist.
-// The shadow uses one dynamic strip instead of re-rendering the entire shadow map.
-function travellingShadow(root,body,chest,head,legs){
- const positions=new Float32Array(12*12),indices=[]
- for(let i=0;i<12;i++){let b=i*4;indices.push(b,b+1,b+2,b+2,b+1,b+3)}
- const g=new T.BufferGeometry(),a=new T.BufferAttribute(positions,3)
- a.setUsage(T.DynamicDrawUsage);g.setAttribute('position',a);g.setIndex(indices)
- const normals=new Float32Array(positions.length)
- for(let j=1;j<normals.length;j+=3)normals[j]=1
- g.setAttribute('normal',new T.BufferAttribute(normals,3))
- const m=new T.MeshBasicMaterial({color:0x1c2530,side:T.DoubleSide,transparent:true,opacity:.37,depthWrite:false})
- m.userData.shadowRig=true;m.forceSinglePass=true
- const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=1;root.add(mesh)
- const p=new T.Vector3(),q=new T.Vector3(),inv=new T.Matrix4()
- return slope=>{
-  root.updateMatrixWorld(true);inv.copy(root.matrixWorld).invert()
-  const y=root.rotation.y,cs=Math.cos(y),sn=Math.sin(y),sx=night?.27:.73,sz=night?.19:.11
-  let k=0
-  function project(o,out,dy=0){
-   out.set(0,dy,0).applyMatrix4(o.matrixWorld).applyMatrix4(inv)
-   out.x+=(cs*sx-sn*sz)*out.y;out.z+=(sn*sx+cs*sz)*out.y
-  }
-  function strip(o,b,w,h,end=0){
-   project(o,p);project(b,q,end)
-   const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1
-   function write(pt,d){
-    const x=pt.x+dz*d/L,z=pt.z-dx*d/L
-    positions[k++]=x;positions[k++]=.018-slope*z;positions[k++]=z
-   }
-   write(p,w);write(p,-w);write(q,h);write(q,-h)
-  }
-  strip(body,chest,.153,.24,.462);strip(chest,head,.16,.12,.08)
-  for(const {thigh,shin,boot,arm,fore} of legs){
-   strip(thigh,shin,.104,.074);strip(shin,boot,.076,.065)
-   strip(boot,boot,.073,.064,-.103)
-   strip(arm,fore,.078,.06);strip(fore,fore,.059,.035,-.369)
-  }
-  a.needsUpdate=true;g.boundingSphere=null
- }
-}
 
 // Seeded foliage cutouts, layered around each crown in world space. The CPU
 // path samples the same RGBA atlas and tests every fragment against depth.
@@ -538,10 +496,7 @@ function excursion8(course,kind){
  const initial=capital6?route:i
  if(capital6){clean();makeScene(course);document.body.className='play';sky.style.background='linear-gradient('+colors[route][0]+','+colors[route][1]+' 62%)'}else scene(course)
  mode='ride';ui.style.display='none';cv.style.visibility='visible'
- const actor=capital6?hero:player
- actor.visible=false
  if(capital6){star.visible=hoop.visible=false}else coins.forEach(o=>o.visible=false)
- if(sc.userData.guest)sc.userData.guest.visible=false
  const ride=new T.Group();sc.add(ride)
  const part=(c,x,y,z,w,h,d,r=0)=>{
   const obj=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}))
@@ -599,11 +554,11 @@ function excursion8(course,kind){
   if(progress>=1)return stop()
   const z=capital6?end+span*(1-progress):56-42*progress
   const x=capital6?0:curve(z),y=capital6?0:heightAt(z),w=kind===3
-  const ground=kind===2?y+7+7*Math.sin(progress*Math.PI):w?1.18+.07*Math.sin(s*1.9):y+1.57+.016*Math.sin(s*7)
+  const ground=kind===2?y+7+7*Math.sin(progress*Math.PI):w?1.58+motion(.04*Math.sin(s*1.9)):y+1.57+motion(.016*Math.sin(s*7))
   cam.position.set(x+(w?8.5:0),ground,z)
   cam.fov=68;cam.zoom=1;cam.aspect=innerWidth/innerHeight
   const yaw=capital6?0:Math.atan2(x-curve(z-2),2)
-  cam.rotation.set(kind===2?-.35:w?-.042:-.12,yaw,w?.022*Math.sin(s*1.4):0,'YXZ')
+  cam.rotation.set(kind===2?-.35:w?-.042:-.12,yaw,w?motion(.022*Math.sin(s*1.4)):0,'YXZ')
   ride.position.copy(cam.position);ride.quaternion.copy(cam.quaternion)
   cam.rotation.y+=pan
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
@@ -686,34 +641,25 @@ function air8(world,camera){
  const n=[96,216,360][budget.tier],speed=[0,.66,8,1.35,1][fx]
  m.position.copy(camera.position)
  for(let j=0;j<n;j++)p.setXYZ(j,((j*37.211)%24)-12+Math.sin(j+t*.9),8-((j*4.2+t*speed)%12),((j*19.854)%26)-13)
- p.needsUpdate=true;g.setDrawRange(0,n)
+ p.clearUpdateRanges();p.addUpdateRange(0,n*3);p.needsUpdate=true;g.setDrawRange(0,n)
 }
-// A pass-by hiker walks alongside the path at a fixed pace, turns back and
-// stops for a moment at each viewpoint. Keep the lightest devices clear.
-function visitor8(world,viewer,t,near,far,visible){
- let npc=world.userData.guest
- if(!gl||budget.tier===0||!visible){if(npc)npc.visible=false;return}
- const length=far-near,period=length/1.22+3,cycle=t%(period*2)
- const forward=cycle<period,u=cycle%period,delta=Math.min(u*1.22,length),z=forward?near+delta:far-delta
- const x=capital6?2.96:curve(z)+2.37
- if(Math.abs(z-viewer)>18||Math.abs(z-viewer)<1.35){if(npc)npc.visible=false;return}
- if(!npc){
-  npc=world.userData.guest=expeditionWalker(world,[0x237888,0xfaba6b,0x68422e])
-  npc.scale.setScalar(.94)
- }
- npc.visible=true;npc.position.set(x,capital6?.01:heightAt(z)+.02,z)
- const slope=capital6?0:(heightAt(z-.5)-heightAt(z+.5))
- npc.rotation.y=(forward?Math.PI:0)+(capital6?0:Math.atan(curve(z+.5)-curve(z-.5)))+Math.PI*Math.min(1,Math.max(0,u-period+1))
- npc.userData.stride(delta*4.32,Math.min(1,(length-delta)*4),forward?-slope:slope)
-}
-
 function drawWithBudget(world,camera,drawScene){
  if(lost8)return
  if(budget.rescale){budget.rescale=false;resize()}
  const start=typeof performance==='undefined'?0:performance.now()
  if(world===sc)air8(world,camera)
  prepareSurfaces(world,camera)
- if(gl&&world===sc)reduce8(world,camera,gl.shadowMap.needsUpdate)
+ if(gl&&world===sc){
+  camera.updateMatrixWorld()
+  const stamp=world.userData.view22??={view:new T.Matrix4(),projection:new T.Matrix4()}
+  const full=gl.shadowMap.needsUpdate
+  if(full||!stamp.valid||stamp.tier!==budget.tier||stamp.height!==cv.height||
+     !stamp.view.equals(camera.matrixWorld)||!stamp.projection.equals(camera.projectionMatrix)){
+   reduce8(world,camera,full)
+   stamp.valid=!full;stamp.view.copy(camera.matrixWorld);stamp.projection.copy(camera.projectionMatrix)
+   stamp.tier=budget.tier;stamp.height=cv.height
+  }
+ }
  drawScene()
  if(world===sc&&mode==='walk'&&timing21.requested!=null&&!running6){
   timing21.firstWalkMs=Math.round(performance.now()-timing21.requested);timing21.requested=null
@@ -784,7 +730,28 @@ function stampMaterial(m,index){
  m.roughness=[.78,.66,.93,.93,.84,.83,.82,.65,.58,.94,.23,.21,.6,.82,.58,.95][index]
  if(m.isMeshStandardMaterial){
   m.metalness=index===10?.27:index===11?.16:0
-  if(index!==10){m.bumpMap=tex;m.bumpScale=[.024,.014,.032,.018,.088,.095,.033,.012,.04,.013,0,.08,.004,.002,.003,.022][index]}
+  if(index!==10&&(budget.tier>0||index===11)){m.bumpMap=tex;m.bumpScale=[.024,.014,.032,.018,.088,.095,.033,.012,.04,.013,0,.08,.004,.002,.003,.022][index]}
+  // Preserve porous stone and timber grain under glancing light. A single
+  // shared linear-space texture is derived per material, never per object.
+  if(budget.tier>0&&[0,1,4,5,6,7,8].includes(index)){
+   if(!tex.userData.micro22){
+    const luminance=surfaceTiles[index].levels[0],data=new Uint8Array(128*128)
+    for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+     const i=y*512+2*x
+     const value=(luminance[i]+luminance[i+1]+luminance[i+256]+luminance[i+257])*.25
+     data[y*128+x]=Math.min(255,Math.max(110,218+(135-value)*.86))
+    }
+    // Three uses the green channel for roughness, so supply RG data.
+    const rg=new Uint8Array(data.length*2)
+    for(let i=0;i<data.length;i++)rg[2*i+1]=data[i]
+    const rough=new T.DataTexture(rg,128,128,T.RGFormat)
+    rough.flipY=true;rough.wrapS=rough.wrapT=T.RepeatWrapping;rough.generateMipmaps=true
+    rough.minFilter=T.LinearMipmapLinearFilter;rough.magFilter=T.LinearFilter
+    rough.userData.shared=true;rough.needsUpdate=true;tex.userData.micro22=rough
+   }
+   m.roughnessMap=tex.userData.micro22
+   m.roughness=Math.min(1,m.roughness*1.10)
+  }
   if(index===10||index===11){m.emissive.set(index===10?0x192329:0x0d2831);m.emissiveIntensity=.45}
  }
  m.needsUpdate=true
@@ -849,37 +816,14 @@ function prepareSurfaces(world,camera){
     if(!budget.tier&&s.position.distanceToSquared(camera.position)>2600&&n%2===1&&s.id%2)continue
     mesh.setMatrixAt(n++,forestMatrix.compose(s.position,camera.quaternion,s.scale))
    }
-   mesh.count=n;mesh.frustumCulled=false;mesh.instanceMatrix.needsUpdate=true
-  }
- }
-}
-// Only fuse rigid trim attached to the same joint. Leave swappable fabrics
-// and the articulated rig independent.
-function mergeAccessories(node){
- const parts=node.children.filter(o=>o.isMesh&&o.material.userData.sample===-1&&!o.material.transparent)
- if(parts.length>1){
-  const v=[],n=[],c=[],i=[]
-  for(let o of parts){
-   const g=o.geometry,p=g.attributes.position,nn=g.attributes.normal,offset=v.length/3,col=o.material.color
-   o.updateMatrix()
-   const a=new T.Vector3()
-   for(let j=0;j<p.count;j++){
-    a.fromBufferAttribute(p,j).applyMatrix4(o.matrix);v.push(a.x,a.y,a.z)
-    a.fromBufferAttribute(nn,j).transformDirection(o.matrix);n.push(a.x,a.y,a.z)
-    c.push(col.r,col.g,col.b)
+   mesh.count=n;mesh.frustumCulled=false
+   if(n){
+    const a=mesh.instanceMatrix
+    a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true
    }
-   for(let j=0;j<(g.index?.count||p.count);j++)i.push(offset+(g.index?g.index.getX(j):j))
-   node.remove(o);g.dispose()
   }
-  const geo=new T.BufferGeometry()
-  for(let [key,arr] of [['position',v],['normal',n],['color',c]])geo.setAttribute(key,new T.Float32BufferAttribute(arr,3))
-  geo.setIndex(i)
-  const trim=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.67}))
-  trim.receiveShadow=true;node.add(trim)
  }
- for(let q of node.children)if(q.isGroup)mergeAccessories(q)
 }
-
 function carveGate(x,y,z,w,d,h){
  const V=[],F=[]
  // Fascia and ridge caps; the eave corners curl up on each side.
@@ -938,7 +882,10 @@ soft=!gl
 if(soft){if(!cv.getContext('2d')){let c=document.createElement('canvas');c.id='world';cv.replaceWith(c);cv=c}ctx=cv.getContext('2d')}
 else{gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false}
 let zoom=1,span=24,framing=0,offset=0;const distances=[24,29,26,22,20,25,28,24,29,25,26,28]
-let sc,cam=new T.PerspectiveCamera(55,1,.12,250),mode='home',idx=0,route=0,seed=1,hero,limbs,star,hoop,motes,night,canvasBG,first=false,auto=false,got=false,px=0,pz=0,end=0,sway=0,look=0,head=0,step=0,walking=false,elapsed=0,timer=0,phase=0,graphics=[],pressed={},joy=[0,0],overlay=false,toastTimer,hudTime=0,pauseTime=0,dirty=true
+let steadyPOV=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+try{const setting=localStorage.getItem('plomus.walks.steady');if(setting==='1'||setting==='0')steadyPOV=setting==='1'}catch{}
+const motion=n=>steadyPOV?0:n
+let sc,cam=new T.PerspectiveCamera(55,1,.12,250),mode='home',idx=0,route=0,seed=1,star,hoop,motes,night,canvasBG,auto=false,got=false,px=0,pz=0,end=0,look=0,head=0,step=0,walking=false,elapsed=0,timer=0,phase=0,graphics=[],pressed={},joy=[0,0],overlay=false,toastTimer,hudTime=0,pauseTime=0,dirty=true
 const rnd=()=>((seed=seed*16807%2147483647)/2147483647),pick=a=>a[Math.floor(rnd()*a.length)]
 const colors=[['#5cbae4','#fff1d4','#fffcdb','#bdd7dc','#dce9de'],['#439ed9','#ffefc5','#fff5c5','#a3c6c8','#d4e3cd'],['#7169ac','#ffab7b','#ffeb9a','#b68591','#ffb58c'],['#081534','#543f80','#fce4aa','#343966','#524f85']]
 const navy=0x24384b,red=0xb53b29,jade=0x21736a,cream=0xffe6b5,gold=0xffb736
@@ -974,6 +921,16 @@ function facets(points,colors,indices,lit=false,pattern=0){
   const k=pattern===1?3:pattern===2?1:pattern===3?4:pattern-10
   const scale=k===8?.52:k===1?.43:k===11?.16:k===4||k===5?.236:k===0?.36:.34
   planarUV(geo,k,scale);stampMaterial(material,k)
+ }
+ if(pattern&&pattern!==21&&!lit){
+  const a=geo.attributes.color,pts=geo.attributes.position
+  for(let i=0;i<a.count;i++){
+   const x=pts.getX(i),y=pts.getY(i),z=pts.getZ(i)
+   const strata=Math.sin(x*.39+z*.18+y*.93)*Math.sin(z*.62-x*.28+y*.41)
+   const dry=Math.sin(x*.17+y*.43-z*.32)
+   const shade=1+.11*strata+.044*dry
+   a.setXYZ(i,a.getX(i)*shade,a.getY(i)*(shade-.024*dry),a.getZ(i)*(shade-.058*dry))
+  }
  }
  const o=new T.Mesh(geo,material);o.userData.surface=pattern;o.receiveShadow=true;o.castShadow=pattern===3;sc.add(o)
  return o
@@ -1314,7 +1271,6 @@ function setting(){
  for(let j=0;j<(soft?35:140);j++)ball(pick(route===0?[0xffa0a5,0xfdc2aa]:[0xffda74,0xe79047]),(rnd()-.5)*9,.03,start+rnd()*49,.052,.012,.09)
 }
 let beacon
-// Articulated walker, in metres. Local forward is -Z; joints are relative to the pelvis.
 // Broken branch outlines remain visible through gaps in the crowns.
 function forks8(x,y,z,size){
  const P=[],C=[],I=[]
@@ -1337,251 +1293,6 @@ function finishForks8(){
  const f=sc.userData.limbs8
  if(f){facets(f.P,f.C,f.I);delete sc.userData.limbs8}
 }
-function expeditionWalker(scene,swatch){
- const root=new T.Group(),body=new T.Group(),chest=new T.Group(),headNode=new T.Group()
- scene.add(root);root.add(body);body.add(chest);chest.add(headNode)
- headNode.position.set(0,.624,-.036)
- const fabric=new Map(),parts=[],rig=[]
- const surface=color=>{
-  if(!fabric.has(color)){
-   const kind=color===coat?12:[trousers,pack,hat].includes(color)?13:color===leather?14:-1
-   fabric.set(color,stampMaterial(new T.MeshStandardMaterial({color,roughness:color===skin?.57:.8}),kind))
-  }
-  return fabric.get(color)
- }
- function piece(parent,shape,color,x,y,z){
-  const obj=new T.Mesh(shape,surface(color))
-  obj.position.set(x,y,z);obj.receiveShadow=true;parent.add(obj);return obj
- }
- function joint(parent,x,y,z){const o=new T.Group();o.position.set(x,y,z);parent.add(o);return o}
- // Rings allow tapered sleeves, a sculpted torso, shoes and cloth seams.
- function form(parent,col,x,y,z,profile,n=gl?16:9){
-  const sewn=[coat,pack,trousers,leather,hat].includes(col)
-  const cloth=sewn&&col!==leather
-  // Use fewer subdivisions on fingers and narrow straps. Preserve hat silhouette.
-  if(cloth&&gl)n=Math.max(n,budget.tier===2?21:16)
-  if(!cloth&&n<=16&&profile.length===5)n=gl?10:6
-  if(col===sole&&!gl)n=10
-  if(cloth&&profile.length>=5){
-   const rings=[]
-   profile.forEach((r,i)=>{
-    if(i&&r[0]-profile[i-1][0]>.074){
-     const p=profile[i-1]
-     const divisions=gl?(budget.tier===2?4:3):2
-     for(let k=1;k<divisions;k++){
-      const t=k/divisions
-      rings.push([0,1,2,3].map(j=>((p[j]||0)*(1-t)+(r[j]||0)*t)))
-     }
-    }
-    rings.push(r)
-   })
-   profile=rings
-  }
-  let points=[],idx=[],uv=[]
-  const stride=n+1,low=profile[0][0],span=Math.max(.01,profile.at(-1)[0]-low)
-  profile.forEach(([h,w,d,b=0],j)=>{
-   for(let k=0;k<=n;k++){
-    const a=k*2*Math.PI/n
-    const wrinkle=cloth?1+.03*Math.sin(a*5+h*14)+.028*Math.cos(a*3-h*57)+.017*Math.sin(19*a+h*9):1
-    const brim=col===hat&&w>.16?.012*Math.cos(a*2)+.004*Math.cos(a*5):0
-    points.push(w*Math.sin(a)*wrinkle,h+brim,d*Math.cos(a)*wrinkle+b)
-    uv.push(k/n*2,(h-low)/span)
-    if(j&&k<n){const p=(j-1)*stride+k,q=p+1
-     idx.push(p,q,p+stride,q,q+stride,p+stride)}
-   }
-  })
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(idx);geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
-  const normals=geo.attributes.normal
-  for(let i=0;i<profile.length;i++){
-   const k=i*stride,m=k+n,dir=new T.Vector3().fromBufferAttribute(normals,k).add(new T.Vector3().fromBufferAttribute(normals,m)).normalize()
-   normals.setXYZ(k,dir.x,dir.y,dir.z);normals.setXYZ(m,dir.x,dir.y,dir.z)
-  }
-  return piece(parent,geo,col,x,y,z)
- }
- const oval=(par,c,x,y,z,w,h,d)=>form(par,c,x,y,z,[[-h,0,0],[-.65*h,.8*w,.8*d],[0,w,d],[.7*h,.76*w,.76*d],[h,0,0]])
- const bar=(par,c,x,y,z,w,h,d)=>piece(par,new T.BoxGeometry(w,h,d),c,x,y,z)
- const zip=0x362f29,sole=0x292832,leather=0x854832,skin=0xcf8c61,trousers=0x28313a,hat=0xd5a45a,coat=0xbc4b2d,pack=0x354e51,webbing=0x232b2b
- // Separate named fabric slots for the Seoul wardrobe.
- const tint=(m,k)=>{parts.push([m.material,k]);return m}
- form(body,trousers,0,0,0,[[-.068,.166,.091],[.044,.179,.136],[.132,.145,.1]])
- tint(form(chest,coat,0,0,0,[[-.012,.164,.105],[.01,.201,.149],[.052,.206,.153],[.084,.192,.137],[.104,.196,.147],[.19,.163,.13],[.31,.18,.147],[.412,.202,.146],[.465,.226,.113],[.5,.199,.096],[.548,.081,.08],[.56,0,0]]),0)
- form(chest,zip,0,.006,0,[[0,.204,.151],[.018,.206,.154]])
- bar(chest,zip,0,.286,-.143,.012,.48,.01)
- oval(chest,skin,0,.55,-.03,.067,.115,.065)
- tint(form(chest,coat,0,.452,.032,[[0,.163,.112],[.044,.178,.162],[.107,.15,.158],[.14,.096,.108]]),0)
- // Head, ears, hair, shaded visor and trail hat.
- form(headNode,skin,0,0,0,[[-.1,.018,.027,-.06],[-.083,.043,.057,-.041],[-.057,.068,.081,-.019],[-.015,.079,.099,-.005],[.011,.084,.105],[.03,.086,.099],[.051,.09,.106],[.081,.092,.101],[.14,.069,.076],[.16,0,0]],gl?20:10)
- oval(headNode,0x30251f,0,.06,.039,.097,.119,.085)
- form(headNode,skin,0,0,-.099,[[-.023,.012,.008,0],[-.013,.017,.021,-.003],[.004,.011,.017],[.036,.009,.005]])
- form(headNode,0x33271d,0,.058,.012,[[0,.093,.087,.024],[.025,.098,.11],[.077,.09,.093],[.102,.064,.078]])
- bar(headNode,0x764036,0,-.034,-.099,.038,.005,.005)
- tint(form(headNode,hat,0,.09,0,[[-.001,.097,.096],[-.008,.185,.202,-.014],[.006,.186,.202,-.014],[.028,.113,.126],[.091,.105,.116],[.115,.089,.094],[.122,0,0]],gl?28:14),1)
- form(headNode,leather,0,.09,0,[[.022,.119,.132],[.048,.114,.126]])
- // Pack with a storm flap, top loop, roll, lash straps and side flask.
- tint(form(chest,pack,0,.074,.164,[[0,0,0],[.018,.136,.092],[.054,.157,.106],[.35,.157,.116],[.415,.144,.11],[.449,0,0]],12),2)
- tint(form(chest,pack,0,.343,.179,[[0,.154,.118],[.035,.168,.123],[.121,.156,.112],[.151,.086,.066],[.156,0,0]]),2)
- bar(chest,webbing,0,.502,.177,.112,.024,.025)
- bar(chest,leather,0,.404,.301,.061,.049,.012)
- bar(chest,0xf7ca7b,0,.402,.309,.026,.012,.005)
- oval(chest,0x526465,0,.178,.252,.132,.083,.041)
- for(const s of [-1,1]){
-  oval(headNode,skin,s*.087,.013,.004,.018,.034,.019)
-  oval(headNode,0xf4dfc9,s*.033,.023,-.094,.015,.005,.005)
-  oval(headNode,0x36241c,s*.033,.023,-.098,.006,.0052,.003)
-  bar(headNode,0x432f24,s*.034,.038,-.096,.033,.005,.005).rotation.z=-s*.11
-  oval(headNode,0x31261e,s*.082,.035,.003,.012,.046,.04)
-  bar(chest,webbing,s*.18,.29,.073,.018,.036,.237).rotation.x=.17
-  bar(chest,0xb1aa93,s*.186,.28,.153,.018,.049,.046)
-  bar(chest,webbing,s*.193,.28,.153,.014,.026,.027)
-  bar(chest,0x8a9180,s*.111,.426,.288,.074,.014,.023).rotation.y=s*.5
-  bar(chest,webbing,s*.145,.36,-.095,.043,.318,.03).rotation.z=s*.11
-  bar(chest,webbing,s*.093,.257,.291,.025,.207,.012)
-  bar(chest,0xc0a176,s*.093,.292,.301,.035,.04,.012)
-  bar(chest,webbing,s*.093,.293,.308,.017,.015,.007)
-  if(s===1){
-   form(chest,0x92acb2,.162,.124,.166,[[0,.042,.042],[.174,.043,.043],[.19,.029,.029]])
-   form(chest,zip,.162,.314,.166,[[0,.031,.031],[.031,.031,.031],[.032,0,0]])
-  }
-  const thigh=joint(body,s*.097,0,0),shin=joint(thigh,0,-.429,0),boot=joint(shin,0,-.409,0)
-  form(thigh,trousers,0,0,0,[[-.455,.064,.069],[-.398,.072,.078],[-.35,.084,.087],[-.19,.09,.105],[-.053,.097,.119],[.04,.078,.092]])
-  oval(shin,0x303a41,0,0,-.017,.069,.07,.07)
-  form(shin,trousers,0,0,0,[[-.404,.06,.069],[-.35,.061,.072],[-.324,.056,.063],[-.164,.074,.09,.018],[-.079,.066,.075],[-.01,.069,.074]])
-  form(boot,leather,0,0,0,[[-.068,.071,.145,-.061],[-.025,.071,.147,-.065],[-.003,.062,.111,-.03],[.049,.058,.073],[.085,.064,.08],[.091,.043,.05]])
-  form(boot,sole,0,0,0,[[-.101,0,0,-.058],[-.1,.073,.143,-.06],[-.065,.076,.151,-.06],[-.056,.066,.124,-.06]])
-  bar(boot,0xc5ae88,0,-.057,.085,.086,.014,.012)
-  const arm=joint(chest,s*.215,.441,0),fore=joint(arm,0,-.293,0)
-  arm.rotation.z=s*.107
-  tint(form(arm,coat,0,0,0,[[-.314,.063,.067],[-.27,.074,.079],[-.25,.069,.079],[-.105,.081,.09],[0,.082,.089],[.048,.051,.062],[.062,0,0]]),0)
-  tint(form(fore,coat,0,0,0,[[-.257,.045,.049],[-.234,.054,.057],[-.21,.052,.059],[-.117,.07,.078],[0,.066,.074],[.037,.04,.055]]),0)
-  form(fore,webbing,0,-.256,0,[[-.019,.046,.048],[.01,.047,.049]])
-  oval(fore,skin,0,-.304,0,.027,.049,.043)
-  for(let f=0;f<4;f++){
-   const tip=-.362+Math.abs(f-1.15)*.006
-   oval(fore,skin,-s*.008,tip,(f-1.5)*.018,.013,.038,.011)
-  }
-  for(let k=0;k<4;k++){
-   bar(boot,0xcab599,0,.039-k*.015,-.091-k*.022,.11,.011,.014).rotation.z=(k%2?1:-1)*.16
-   bar(boot,sole,0,-.098,-.162+k*.062,.145,.016,.034)
-  }
-  form(shin,0x243038,0,-.34,.001,[[0,.063,.073],[.014,.065,.074],[.023,.062,.073]])
-  form(arm,0x344147,0,-.168,0,[[0,.084,.093],[.017,.083,.092]])
-  oval(fore,skin,-s*.022,-.311,-.036,.015,.042,.015)
-  rig.push({s,thigh,shin,boot,arm,fore})
- }
- // Compression straps, rolled weather cover and stitched patch.
- for(let side of [-1,1]){
-  bar(chest,webbing,side*.11,.125,.294,.014,.15,.014)
-  bar(chest,0xb8a77d,side*.11,.126,.304,.026,.032,.009)
-  bar(chest,webbing,side*.11,.126,.311,.014,.018,.008)
- }
- const roll=piece(chest,new T.CylinderGeometry(.049,.049,.341,12),0x79755b,0,.019,.209)
- roll.rotation.z=Math.PI/2
- for(let i of [-1,1])piece(chest,new T.CylinderGeometry(.052,.052,.03,12),webbing,.099*i,.019,.209).rotation.z=Math.PI/2
- bar(chest,0xefe0ae,0,.263,.31,.075,.041,.006)
- bar(chest,0x374a44,-.009,.261,.316,.033,.021,.005).rotation.z=.55
- bar(chest,0x374a44,.008,.261,.316,.033,.021,.005).rotation.z=-.55
- // Topographic seams follow the curve of the backpack.
- for(let side of [-1,1]){
-  for(let j=0;j<3;j++)bar(chest,0x2b312d,side*.154,.165+j*.058,.21,.018,.016,.147).rotation.z=side*.11
-  bar(chest,0x313c3a,side*.096,.09,.28,.018,.12,.018)
- }
- // Reinforced pockets, storm flap edge, shoulder tabs and a mesh bottle
- // holder. Fine hardware is batched into the existing rigid trim.
- if(gl){
-  for(const s of [-1,1]){
-   bar(chest,0x4d5e56,.13*s,.339,.28,.014,.087,.017).rotation.z=.19*s
-   bar(chest,0xd9c58f,.124*s,.378,.294,.043,.019,.014).rotation.y=s*.35
-   bar(chest,0x36403c,.052*s,.317,.284,.107,.013,.016).rotation.z=.066*s
-   bar(chest,0x856643,.011*s,.302,.299,.007,.043,.008).rotation.z=s*.28
-   bar(chest,0x33271d,.098*s,.51,.092,.043,.03,.132).rotation.x=-.25
-   bar(headNode,0x4e4135,.086*s,-.011,-.011,.004,.147,.006).rotation.z=-s*.36
-   for(let k=0;k<4;k++){
-    bar(chest,0xd9c197,s*(.033+k*.017),.314+.002*k,.295,.01,.003,.006)
-   }
-   if(s>0)for(let j=0;j<3;j++)bar(chest,0x273533,.162,.142+.042*j,.207,.088,.014,.009)
-  }
-  for(let f=-1;f<=1;f++)bar(chest,0x344444,.162+f*.028,.184,.211,.008,.103,.011)
- }
- // A woven chevron, reflective sleeve panels and the elastic pocket cords
- // share existing accessory batches. Keep the low cost renderer lightweight.
- for(const s of [-1,1]){
-  bar(chest,0xe2ad56,s*.041,.403,.305,.095,.016,.014).rotation.z=s*.41
-  bar(chest,0xf1dcb9,s*.043,.434,.302,.096,.012,.013).rotation.z=s*.41
-  bar(chest,0x1d2d32,s*.005,.176,.305,.177,.009,.009).rotation.z=s*.55
-  if(gl){
-   for(const h of [.146,.207])bar(chest,0xb7a477,s*.082,h,.303,.021,.018,.011)
-   bar(chest,0xd9b77d,s*.075,.053,.287,.122,.008,.01)
-  }
- }
- for(const {arm} of rig)form(arm,0xe3d7bc,0,-.16,0,[[0,.085,.094],[.01,.084,.093]],10)
- const castFootprint=travellingShadow(root,body,chest,headNode,rig)
- root.userData.colorize=colors=>parts.forEach(([m,k])=>m.color.set(colors[k]).multiplyScalar(m.userData.bound?1.93:1))
- // stance21, forward is -Z. During support the heel, sole and toe pivot
- // at the travelled distance. Swing is a Hermite return with matched velocity.
- const hip=new T.Vector3(),rotation=new T.Quaternion(),local=new T.Quaternion()
- const axes=new T.Euler(0,0,0,'ZXY'),tau=2*Math.PI
- const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
- root.userData.stride=(phase,motion,slope=0)=>{
-  const sn=Math.sin(phase),cs=Math.cos(phase),tilt=Math.atan(slope)
-  const distance=.385*motion/(1+.5*Math.min(.25,Math.abs(slope)))
-  const drift=.031*cs*motion
-  body.position.x=-drift
-  body.rotation.set(0,.115*sn*motion,-drift)
-  chest.rotation.y=-.207*sn*motion+.022*cs*motion
-  chest.rotation.z=1.78*drift
-  chest.rotation.x=-.054-(.055+.34*tilt+.011*Math.sin(2*phase))*motion
-  headNode.rotation.y=(.075*sn-.023*cs)*motion
-  headNode.rotation.x=.057+(.028+.25*tilt+.008*Math.sin(2*phase-.33))*motion
-  headNode.rotation.z=-.71*drift
-  // Ease into each extension limit without snapping a knee straight.
-  const heel=.21+Math.min(.21,Math.max(0,-tilt)*.85)
-  let pelvis=.926-motion*(.012+.047*sn*sn+Math.min(.024,Math.max(0,-tilt)*.10))
-  for(const leg of rig){
-   const u=phase/tau+(leg.s>0?.75:.25),t=2*(u-Math.floor(u))
-   const swing=t>1,tick=t-1
-   const stride=swing?-1+2*tick*(tick*(6-4*tick)-1):1-2*t
-   const pitch=motion*(swing?-.42+(.42+heel)*ease(tick/.88):heel*(1-ease(t/.23))-.42*ease((t-.63)/.37))
-   const h=Math.sin(pitch),c=Math.cos(pitch),pivot=pitch>0?.083:-.203
-   const front=distance*stride+pivot*(c-1)-.10*h
-   const air=swing?Math.sin(Math.PI*tick)**2*motion*(.095+Math.max(0,tilt)*.16):0
-   // Include tread depth when the sole is flat, heel rim at heel strike.
-   const clearance=Math.max(.10*c+pivot*h,.106*c+(pitch>0?.041:-.179)*h)/Math.cos(tilt)
-   hip.copy(leg.thigh.position).applyQuaternion(body.quaternion)
-   leg.up=front*slope+clearance+air-hip.y
-   leg.reach=front+hip.z
-   leg.side=leg.s*.093-hip.x-body.position.x
-   leg.angle=pitch+tilt
-   const limit=leg.up+Math.sqrt(Math.max(0,.836**2-leg.reach**2-leg.side**2))
-   const overlap=Math.max(0,.025-Math.abs(limit-pelvis))
-   pelvis=Math.min(pelvis,limit)-overlap*overlap/.1
-  }
-  body.position.y=pelvis
-  local.copy(body.quaternion).invert()
-  for(const leg of rig){
-   const {s,thigh,shin,boot,arm,fore,side,reach}=leg,down=pelvis-leg.up
-   const vertical=Math.hypot(down,side)
-   const bend=Math.acos(Math.max(-1,Math.min(1,(vertical**2+reach**2-.429**2-.409**2)/(2*.429*.409))))
-   const lift=Math.atan2(reach,vertical)+Math.atan2(.409*Math.sin(bend),.429+.409*Math.cos(bend))
-   rotation.setFromEuler(axes.set(lift,0,Math.atan2(side,down)))
-   thigh.quaternion.multiplyQuaternions(local,rotation)
-   shin.rotation.x=-bend
-   rotation.multiply(shin.quaternion).invert()
-   boot.quaternion.setFromEuler(axes.set(leg.angle,0,0)).premultiply(rotation)
-   const turn=s*sn*motion
-   arm.rotation.x=-.355*turn-.085+.061*cs*s*motion
-   arm.rotation.z=s*(.107+.027*motion*(1-sn*sn))
-   fore.rotation.x=.245+motion*(.215+.17*tilt)-.13*turn-.045*s*cs*motion
-   fore.rotation.y=-s*(.17+.08*Math.max(0,cs*s)*motion)
-  }
-  if(root.visible)castFootprint(slope)
- }
- if(gl)mergeAccessories(root);root.userData.stride(0,0)
- if(swatch)root.userData.colorize(swatch)
- return root
-}
-
-function person(){hero=expeditionWalker(sc,swatches[suit]);limbs=[];outfit(hero)}
 
 function makeScene(i){
  if(sc&&i===idx){dirty=true;return}
@@ -1594,13 +1305,13 @@ function makeScene(i){
  if(i>=12){
  craft=null;sky.style.background=i===12?'linear-gradient(#51a8df,#ffebc2)':i===13?'linear-gradient(#101535,#bc4867)':'linear-gradient(#111d46,#724d87 28%,#ffa56a 53%,#463753 66%)'
  sc.fog=new T.FogExp2(i===12?0xf6ddb6:0x313765,i===14?.006:.012)
- ;[throneHall,districtLights,nightBoat][i-12]();flush();person()
+ ;[throneHall,districtLights,nightBoat][i-12]();flush()
  beacon=group()
  const ring=new T.Mesh(new T.TorusGeometry(.84,.078,5,28),new T.MeshBasicMaterial({color:0xffd230}));ring.rotation.x=-pi/2;beacon.add(ring)
  for(let k=0;k<4;k++)ball(0xfff066,cos(k*pi/2)*.84,.12,sin(k*pi/2)*.84,.11,.15,.11,beacon,true)
  dirty=true;return
  }
- setting();[palace,buk,namsan,river][route](i);flush();person()
+ setting();[palace,buk,namsan,river][route](i);flush()
  seals8.seal(i);star=group();ball(0x00a997,0,0,0,.415,.415,.415,star,true)
  let ring=new T.Mesh(new T.TorusGeometry(.48,.055,7,24),new T.MeshBasicMaterial({color:0xfff2a3}));star.add(ring)
  for(let j=0;j<4;j++)box(0xfffbe1,0,0,.415,.11,.52,.05,0,j*pi/4,0,star,true)
@@ -1618,23 +1329,16 @@ window.addEventListener('resize',resize);resize()
 function camera(){
  seals8.display(mode==='walk'&&!freeLens,elapsed)
  let f=cam.aspect,home=mode==='home',photo=mode==='shot'||mode==='result'
- cam.zoom=freeLens?glassZoom:1;hero.visible=!home&&!photo&&!first;star.visible=!freeLens&&!got&&!home&&!photo;hoop.visible=!freeLens&&!home&&!photo;hero.position.set(px,.018,pz);hero.rotation.y=sway
- hero.userData.stride(step,walking?1:0)
- visitor8(sc,pz,elapsed,end+2,end+span-2,(mode==="walk"&&!freeLens)||running6)
+ cam.zoom=freeLens?glassZoom:1;star.visible=!freeLens&&!got&&!home&&!photo;hoop.visible=!freeLens&&!home&&!photo
  star.position.y=1.17+sin(elapsed*3)*.17;star.rotation.y=sin(elapsed*2)*.49;hoop.rotation.y=elapsed*.4;motes.position.set(sin(elapsed*.5),-(elapsed*.71%6),0)
  let ht=stops[idx][2]
  if(home){
- let portrait=f<1,dist=[24,16,42,24][route]*(portrait?Math.max(1,(route===2?.82:1.04)/f):1)
- cam.fov=portrait?53:48;cam.position.set((portrait?1.7:2.9)+.43*sin(elapsed*.22),[3.35,2.29,2.5,3.85][route],dist)
- cam.lookAt(portrait?0:-dist*.193*Math.min(1.85,f),portrait?ht+.55:ht+.2,0)
+  cam.fov=64;cam.position.set(0,1.62,end+span);cam.lookAt(0,ht,0)
  }else if(photo){
- cam.fov=53;let width=[17,18,17,11,7,13,14,10,10,18,22,26][idx]
- let z=Math.max(end+3,ht*3.66,width/(f*.83),idx===8?34/Math.min(1,1.17*f):0)
- cam.fov=53/zoom;cam.position.set(px*.68+offset,idx===8?3:2.1,z);cam.lookAt(0,(idx===8?12.4:ht*.98)+framing,0)
+  cam.fov=(f<.9?82:64)/zoom;cam.position.set(px,1.62,pz);cam.lookAt(offset,(idx===8?12.4:ht*.98)+framing,0)
  }else{
- cam.fov=first?66:59;let d=first?0:5.25
- cam.position.set(px+sin(look)*d,first?1.62+(walking?.022*sin(step*2):0):2.53,pz+cos(look)*d)
- cam.rotation.set((first?.025:-.143)+head,look,0,'YXZ')
+  cam.fov=f<.9?76:66;cam.position.set(px,1.62+(walking&&!freeLens?motion(.016*sin(step*2)):0),pz)
+  cam.rotation.set(-.035+head,look,0,'YXZ')
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
@@ -1745,9 +1449,10 @@ function painter(){
  const dot=normal.fromBufferAttribute(n,id).transformDirection(world).dot(sun)
  const light=obj.material.isMeshBasicMaterial?1:(.48+.73*Math.max(0,obj.material.side===T.DoubleSide?Math.abs(dot):dot))*(night?.54:1)
  if(rgb)tint.fromBufferAttribute(rgb,id);else tint.copy(col)
- if(!obj.material.isMeshBasicMaterial){tint.r*=1.04;tint.b*=.97}
+ if(!obj.material.isMeshBasicMaterial){const warmth=Math.max(0,dot)
+  tint.r*=.96+.13*warmth;tint.b*=1.08-.14*warmth}
  tint.multiplyScalar(light).lerp(fog,Math.min(.83,z*z*.000056))
- const color=obj.material.userData.shadowRig?-2:0xff000000|(channel7(tint.b)<<16)|(channel7(tint.g)<<8)|channel7(tint.r)
+ const color=0xff000000|(channel7(tint.b)<<16)|(channel7(tint.g)<<8)|channel7(tint.r)
  if(!cut)raster(a,b,c,color,w,h,activeTexture)
  else{
   const poly=[]
@@ -1774,13 +1479,13 @@ const routeIcon=r=>icon(['gate','house','tower','wave'][r])
 const totalPhotos=()=>count()+maps.reduce((n,_,i)=>n+readTrip(i).pics.filter(validPhoto).length,0)
 const book=()=>'<button class="pill" id="book">'+icon('book')+''+L(27)+' <b>'+totalPhotos()+'/27</b></button>'
 function bind(id,fn){let e=document.getElementById(id);if(e)e.onclick=fn}
-function clean(){freeLens=false;glassZoom=1;cam.zoom=1;drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;sway=0;dirty=true}
+function clean(){freeLens=false;glassZoom=1;cam.zoom=1;drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;dirty=true}
 function home(r=route){
  sky.style.filter='';cv.style.filter=''
  clean();mode='home';document.body.className='';makeScene(r*3+(r>=2?2:0))
  const pick6=[1,3,8,11];sky.style.backgroundImage='url(./'+cover6(pick6[r])+')'
- ui.innerHTML='<button id="field6">'+L6("현장 자료","Field notes","現地資料","实景资料")+'</button><button id="quality5"></button><div class="top"><div class="brand">'+icon('logo')+'<div>PLOMUS<small>SEOUL WALKS</small></div></div><div class="row">'+chooseLanguage()+btn('help','round','help',L(28))+book()+'</div></div><div class="intro">'+passLink()+'<h1>'+L(29)+'</h1><p>'+M('lead')+'<br>'+T5('headline')+'</p><div class="starts">'+metroButton()+'<button id="quests" class="pill">'+icon('pin')+T5('quest')+' '+(victory()?'★':score5()+'/9')+'</button><button id="closet" class="round" title="'+T5('ward')+'" aria-label="'+T5('ward')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z"/></svg></button></div></div><div class="bottom"><div class="routes">'+routes.map((a,j)=>'<button aria-pressed="'+(j===r)+'" id="r'+j+'" style="--cover:url(./'+cover6(pick6[j])+')" class="ticket '+(j===r?'active':'')+'"><span>'+routeIcon(j)+' '+count(j)+' / 3</span><strong>'+a+'</strong></button>').join('')+'</div><button id="go" class="go">'+(count(r)>0&&count(r)<3?L(34):L(35))+icon('go')+'</button></div><div class="fine">FIELD PHOTO · '+L(36)+' · '+(soft?''+L(37)+' 3D':'WebGL 2')+' · '+(canSave?L(38):L(39))+'</div>'
- bind('field6',()=>fieldPanel6(pick6[r]));qualityControl($('#quality5'),li);bind('passport',()=>passport());bind('quests',missionMenu);bind('closet',wardrobe);bind('enterCity',metro);routes.forEach((a,j)=>bind('r'+j,()=>home(j)))
+ ui.innerHTML='<button id="field6">'+L6("현장 자료","Field notes","現地資料","实景资料")+'</button><button id="quality5"></button><div class="top"><div class="brand">'+icon('logo')+'<div>PLOMUS<small>SEOUL WALKS</small></div></div><div class="row">'+chooseLanguage()+btn('help','round','help',L(28))+book()+'</div></div><div class="intro">'+passLink()+'<h1>'+L(29)+'</h1><p>'+M('lead')+'<br>'+T5('headline')+'</p><div class="starts">'+metroButton()+'<button id="quests" class="pill">'+icon('pin')+T5('quest')+' '+(victory()?'★':score5()+'/9')+'</button>'+btn('stabilize','round','eye',steadyPOV?L(171):L(59))+'</div></div><div class="bottom"><div class="routes">'+routes.map((a,j)=>'<button aria-pressed="'+(j===r)+'" id="r'+j+'" style="--cover:url(./'+cover6(pick6[j])+')" class="ticket '+(j===r?'active':'')+'"><span>'+routeIcon(j)+' '+count(j)+' / 3</span><strong>'+a+'</strong></button>').join('')+'</div><button id="go" class="go">'+(count(r)>0&&count(r)<3?L(34):L(35))+icon('go')+'</button></div><div class="fine">FIELD PHOTO · '+L(36)+' · '+(soft?''+L(37)+' 3D':'WebGL 2')+' · '+(canSave?L(38):L(39))+'</div>'
+ bind('field6',()=>fieldPanel6(pick6[r]));qualityControl($('#quality5'),li);bind('passport',()=>passport());bind('quests',missionMenu);bind('stabilize',toggleCam);syncPOV('stabilize');bind('enterCity',metro);routes.forEach((a,j)=>bind('r'+j,()=>home(j)))
  bind('go',()=>{let a=[0,1,2].find(n=>!records[r*3+n]);start(r*3+(a??0))});bind('book',album);bind('help',help)
 }
 function modal(content,cl=''){
@@ -1804,10 +1509,21 @@ function album(){
  stops.forEach((a,i)=>bind('s'+i,()=>{if(!records[i])return start(i);closeModal();modal('<div class="spread"><h2>'+a[0]+'</h2>'+btn('close','round','x',L(41))+'</div><div class="stars">'+stars(records[i].score)+'</div>'+(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(records[i].pic)?'<img alt="'+L(55)+'" src="'+records[i].pic+'">':'')+'<p>'+a[1]+'</p><button class="go" id="retry">'+L(56)+'</button><div class="row sub"><button id="back">'+L(57)+'</button><button id="save">'+icon('save')+''+L(58)+'</button></div>');bind('retry',()=>start(i));bind('back',()=>{closeModal();album()});bind('save',()=>download(i,records[i].pic))}))
 }
 function top(){
- return '<div class="top"><div class="place glass"><small>'+routes[route]+'　/　0'+(idx%3+1)+' of 03</small><strong>'+stops[idx][0]+'</strong><div class="track"><i id="prog"></i></div></div><div class="row">'+btn('view','round','eye',first?L(171):L(59))+btn('help','round','help',L(28))+btn('book','round','book',L(27))+btn('home','round','home',L(60))+'</div></div>'
+ return '<div class="top"><div class="place glass"><small>'+routes[route]+'　/　0'+(idx%3+1)+' of 03</small><strong>'+stops[idx][0]+'</strong><div class="track"><i id="prog"></i></div></div><div class="row">'+btn('view','round','eye',steadyPOV?L(171):L(59))+btn('help','round','help',L(28))+btn('book','round','book',L(27))+btn('home','round','home',L(60))+'</div></div>'
 }
-function common(){bind('home',()=>home());bind('book',album);bind('help',help);bind('view',toggleCam)}
-function toggleCam(){if(mode!=='walk'||overlay)return;first=!first;head=look=0;dirty=true;$('#view').title=first?L(171):L(59);$('#view').setAttribute('aria-label',$('#view').title);toast(first?L(61):L(172))}
+function common(){bind('home',()=>home());bind('book',album);bind('help',help);bind('view',toggleCam);syncPOV('view')}
+function syncPOV(id){
+ const b=$('#'+id);if(!b)return
+ b.title=steadyPOV?L(171):L(59);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(steadyPOV))
+}
+function toggleCam(){
+ if(overlay)return
+ steadyPOV=!steadyPOV
+ try{localStorage.setItem('plomus.walks.steady',steadyPOV?'1':'0')}catch{}
+ dirty=true
+ for(const id of ['stabilize','view','persp'])syncPOV(id)
+ toast(steadyPOV?L(61):L(172))
+}
 function toast(t){clearTimeout(toastTimer);$('.toast')?.remove();ui.insertAdjacentHTML('beforeend','<div class="toast">'+t+'</div>');toastTimer=setTimeout(()=>$('.toast')?.remove(),2100)}
 function start(i){
  beginWalk21(i)
@@ -1825,14 +1541,14 @@ function renderWalk(){
 function updateAuto(){let b=$('#auto');b.classList.toggle('auto',auto);b.innerHTML=icon('walk')+(auto?L(62):L(63))}
 let drag=null
 ui.onpointerdown=e=>{if(overlay||!['walk','shot','mission'].includes(mode)||e.target.closest('button,.stick,.capture'))return;drag=[e.clientX,e.clientY,mode==='shot'?offset:look,mode==='shot'?framing:head,e.pointerId];ui.setPointerCapture(e.pointerId)}
-ui.onpointermove=e=>{if(drag&&e.pointerId===drag[4]&&mode==='shot'&&!overlay){offset=clamp(drag[2]-(e.clientX-drag[0])*.025,-4,4);framing=clamp(drag[3]+(e.clientY-drag[1])*.01,-2,2);dirty=true}if(drag&&e.pointerId===drag[4]&&(mode==='walk'||mode==='mission')&&!overlay){look=clamp(drag[2]+(e.clientX-drag[0])*.005,freeLens?-3.14:-1.24,freeLens?3.14:1.24);head=clamp(drag[3]+(e.clientY-drag[1])*.004,-.23,.77);dirty=true}}
+ui.onpointermove=e=>{if(drag&&e.pointerId===drag[4]&&mode==='shot'&&!overlay){offset=clamp(drag[2]-(e.clientX-drag[0])*.025,-4,4);framing=clamp(drag[3]+(e.clientY-drag[1])*.01,-2,2);dirty=true}if(drag&&e.pointerId===drag[4]&&(mode==='walk'||mode==='mission')&&!overlay){look=drag[2]+(e.clientX-drag[0])*Math.min(.008,2.65/innerWidth)/glassZoom;head=clamp(drag[3]+(e.clientY-drag[1])*Math.min(.006,2.15/innerHeight)/glassZoom,-1.08,1.08);dirty=true}}
 ui.onlostpointercapture=e=>{if(e.pointerId===drag?.[4])drag=null}
 function walk(dt){
  let x=joy[0]+(pressed.KeyD||pressed.ArrowRight?1:0)-(pressed.KeyA||pressed.ArrowLeft?1:0),dz=joy[1]+(pressed.KeyS||pressed.ArrowDown?1:0)-(pressed.KeyW||pressed.ArrowUp?1:0)
  if(auto&&dz>.25){auto=false;updateAuto()}
  if(auto){dz=-1;if(Math.abs(x)<.05&&pz<end+9)x=clamp(-px,-1,1)}
  const ox=px,oz=pz;let d=Math.max(1,Math.hypot(x,dz));px=clamp(px+dt*x*1.84/d,-4.27,4.27);pz=clamp(pz+dt*dz*1.84/d,end,end+span+2);walking=Math.hypot(px-ox,pz-oz)>.0001
- if(walking){step+=Math.hypot(px-ox,pz-oz)*4.08;sway=Math.atan2(-x,-dz);if(!drag){look*=Math.max(0,1-dt*5);head*=Math.max(0,1-dt*5)}}else sway=0
+ if(walking){step+=Math.hypot(px-ox,pz-oz)*4.08;if(!drag){look=Math.atan2(sin(look),cos(look))*Math.exp(-dt*3);head*=Math.exp(-dt*3)}}
  seals8.update(px,pz,idx)
  if(!got&&Math.hypot(star.position.x-px,star.position.z-pz)<1.29){got=true;toast(''+L(64)+'　★ +1')}
  if(Math.hypot(px,pz-end)<1.64)return shootMode()
@@ -1883,7 +1599,7 @@ window.onkeydown=e=>{if(inspecting6||running6)return;
  if(mode==='walk'){if(e.code==='KeyV')toggleCam();if(e.code==='KeyF')$('#auto').click();pressed[e.code]=true}
 }
 window.onkeyup=e=>delete pressed[e.code];window.onblur=()=>{pressed={};joy=[0,0];drag=null}
-let freeLens=false,eyeBackup=false,glassZoom=1
+let freeLens=false,glassZoom=1
 const photoCopy=[['풍경 촬영','Scenic camera','風景撮影','风景拍摄'],['사진 저장','Save photo','写真を保存','保存照片'],['JPEG 내려받기','Download JPEG','JPEGを保存','下载 JPEG'],['휴대폰에서는 사진을 길게 눌러 저장할 수 있어요.','On mobile, press and hold the photo to save it.','スマホでは写真を長押しして保存できます。','在手机上长按照片即可保存。']]
 function installLens(){
  const p=i=>photoCopy[i][li]
@@ -1891,8 +1607,7 @@ function installLens(){
  function flip(){
   if(mode!=='walk'||overlay)return
   freeLens=!freeLens
-  if(freeLens){eyeBackup=first;first=true;walking=auto=false;updateAuto();pressed={};joy=[0,0];drag=null}
-  else first=eyeBackup
+  if(freeLens){walking=auto=false;updateAuto();pressed={};joy=[0,0];drag=null}
   document.body.classList.toggle('scenic',freeLens)
   glassZoom=1;$('#scaleShot').textContent='1×';dirty=true
  }
@@ -1967,7 +1682,7 @@ function setDistrict(i){
  cityScene.traverse(o=>{if(o.isDirectionalLight)o.shadow.dispose();if(o.material?.map&&o.material.userData?.stone)o.material.map.dispose();if(o.isInstancedMesh)o.dispose();if(o.material)mats.add(o.material);if(o.geometry&&!shared.has(o.geometry))geometries.add(o.geometry)})
  for(const m of mats){if(!m.map?.userData.shared)m.map?.dispose();m.dispose()}
  for(const g of geometries)g.dispose()
- actors=[];signTextures.length=0;navMesh=null;cityScene=null;grid.clear();windowBuffers=[]
+ vehicles=[];signTextures.length=0;navMesh=null;cityScene=null;windowBuffers=[]
  if(baseMap){baseMap.width=0;baseMap=null}
  gl?.renderLists.dispose()
  }
@@ -2003,7 +1718,7 @@ function metro(){
 }
 function conversation(){
  const opts=[[L(91),L(0)],[L(19),L(17)],[M('other'),M('fountain')]][zone]
- const badge='<div class="kicker">TRAVELER　/　0'+(zone+1)+'</div><div class="spread"><h2>'+M('name'+zone)+'　·　'+region()+'</h2>'+btn('close','round','x',L(41))+'</div>'
+ const badge='<div class="kicker">CITY QUIZ　/　0'+(zone+1)+'</div><div class="spread"><h2>'+M('name'+zone)+'　·　'+region()+'</h2>'+btn('close','round','x',L(41))+'</div>'
  const won=()=>'<div class="won" style="--r:'+colors4[zone]+'">✓　'+M('badge')+'</div><p>'+M('tip'+zone)+'</p><button id="ok" class="go">'+L(50)+'</button>'
  cityModal(badge+(trip.stamp?won():'<p>'+M('quest'+zone)+'</p><div class="answers">'+opts.map((x,i)=>'<button id="answer'+i+'">'+x+'</button>').join('')+'</div><p role="status" id="reply"></p>'),'quiz')
  bind('ok',closeTrip)
@@ -2019,24 +1734,9 @@ function ground(x,z){
  const row=a=>a[j]+(u-j)*(a[j+1]-a[j]);return row(elevation[k])*(1-w+k)+row(elevation[k+1])*(w-k)-35
 }
 const geoVec=(p,h=0)=>v(p[0],ground(...p)+h,p[1])
-let trip,cityScene,worldCam,cityHero,cityLegs,hemi,keyLight,weatherObj,navMesh,cityClock=0,timeOfDay=0,skyMode=0,actors=[],cityStamp=[],tripSaved=true,baseMap,cityMode=false,renderTime=0,roadMode='guide',active,here,cityCam=0,angle=0,tilt=0,heading=0,dist=0,running=false,hold=0,speed=1,target=0,lastWrite=-1,lastPos,lastPose=0,markP,dragStart=null,cityPanel=false,focused=false,tripArt=[],ambientGroup,cityQuality=1,starLight
+let trip,cityScene,worldCam,hemi,keyLight,weatherObj,navMesh,cityClock=0,timeOfDay=0,skyMode=0,vehicles=[],cityStamp=[],tripSaved=true,baseMap,cityMode=false,renderTime=0,roadMode='guide',active,here,angle=0,tilt=0,heading=0,dist=0,running=false,hold=0,speed=1,target=0,lastWrite=-1,lastPos,lastPose=0,markP,dragStart=null,cityPanel=false,focused=false,tripArt=[],ambientGroup,cityQuality=1,starLight
 const rgbCache=new Map()
-let grid=new Map(),windowBuffers=[],starsAtNight
-function prepareCameraBlock(p,h){
- let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)-.42,X=Math.max(...xs)+.42,z=Math.min(...zs)-.42,Z=Math.max(...zs)+.42
- for(let i=Math.floor(x/16);i<=Math.floor(X/16);i++)
- for(let j=Math.floor(z/16);j<=Math.floor(Z/16);j++){
- let k=i*1000+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push([x,X,z,Z,h])
- }}
-function safeOffset(p,y,d,yaw,camHeight){
- let x=sin(yaw),z=cos(yaw)
- for(let t=.6;t<=d;t+=.42){
- let a=p[0]-t*x,b=p[1]+t*z,k=Math.floor(a/16)*1000+Math.floor(b/16)
- let rooms=grid.get(k)
- if(rooms&&rooms.some(([l,r,f,g,h])=>y+camHeight<h+.8&&a>l&&a<r&&b>f&&b<g))return Math.max(.2,t-.95)
- }
- return d
-}
+let windowBuffers=[],starsAtNight
 function buildWorld(){
  if(cityScene)return
  cityScene=new T.Scene();worldCam=new T.PerspectiveCamera(53,innerWidth/innerHeight,.24,560)
@@ -2047,7 +1747,7 @@ function buildWorld(){
  Object.assign(keyLight.shadow.camera,{left:-75,right:75,bottom:-75,top:75,near:1,far:300})
  keyLight.shadow.camera.updateProjectionMatrix()
  keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.bias=-.00035;keyLight.shadow.normalBias=.07
- let state=[sc,mat,luminous,batch,hero,limbs,seed,route,night]
+ let state=[sc,mat,luminous,batch,seed,route,night]
  sc=cityScene;mat=new T.MeshLambertMaterial({flatShading:true});luminous=new T.MeshBasicMaterial();batch=new Map();seed=2673;route=1;night=false
  const tiles=new Map()
  let buf,category=3
@@ -2090,7 +1790,7 @@ function buildWorld(){
  tile(...c)
  let top=ground(...c)+h,wall=pick(type===1?[0xf3e0bd,0xf7d5b1,0xe5c5a3]:[0xe9dac5,0xd3b39b,0xeed9c1,0xefd8b4,0xd7c9bd,0x9ab3ba])
  let lid=pick(type===1?[0x2f4556,0x384756,0x435565]:[0x809798,0xb2aca1,0xb2c2bd,0x957061])
- prepareCameraBlock(poly,top+(type===1?2.4:1));cap(poly,lid,top+.04)
+ cap(poly,lid,top+.04)
  let longest=0,edge=0
  for(let j=0;j<poly.length;j++){
  let a=poly[j],b=poly[(j+1)%poly.length],l=length2(a,b)
@@ -2276,7 +1976,7 @@ if(zone===2){
  let x=rnd()*206+281,z=261+rnd()*156;ball(pick([0x669753,0x97a842,0xe3a33b]),x,ground(x,z)+2,z,2.9,4,2.6)
  }
  if(zone!==2)for(let i=0;i<32;i++){let a=i*pi/16;ball(0x8fa897,390+cos(a)*824,-18,120+sin(a)*800,260,90+rnd()*100,175)}
- flush();person();cityHero=hero;cityLegs=limbs;cityHero.scale.setScalar(1.55)
+ flush()
  let motPaths=ways.filter(([p,k])=>k===2).map(([p])=>polyline(p)).filter(p=>p.total>72)
  for(let k=0;k<Math.min(38,motPaths.length);k++){
  let path=motPaths[k],bus=k%4===0,obj=group(),w=bus?9:4.1,c=bus?0x237bde:pick([0xeb5931,0xf9e8cc,0xf6b936,0x239b7f])
@@ -2284,24 +1984,13 @@ if(zone===2){
  box(0x314854,0,bus?2.19:1.54,0,2.18,bus?.97:.62,bus?w+.03:2.75,0,0,0,obj)
  box(c,0,bus?2.79:1.89,0,2.13,.18,bus?w:2.86,0,0,0,obj)
  for(let s of [-1,1])for(let j of [-1,1])ball(0x24313e,s, .53,j*w*.34,.25,.45,.45,obj)
- actors.push({obj,path,pace:bus?7:10,shift:rnd()*path.total,car:true})
- }
- for(let k=0;k<26;k++){let obj=group()
- box(pick([0xea673d,0x497b9e,0xebb638,0xb44b73]),0,1.22,0,.64,.84,.42,0,0,0,obj);ball(0xffca8a,0,1.96,0,.33,.34,.34,obj);ball(0x3a3333,0,2.12,0,.35,.24,.37,obj)
- for(let j of [-1,1])box(navy,.19*j,.51,0,.24,.88,.28,0,0,0,obj)
- if(k<5){
- cyl([0xfd7451,0x2fbfb0,0xfdba39][zone],0,2.25,0,.45,.12,1,14,obj)
- box(0x73432d,0,1.38,.3,.58,.65,.3,0,0,0,obj)
- for(let s of [-1,1])ball(0x24212f,s*.117,1.98,-.31,.035,.057,.04,obj)
- obj.scale.setScalar(1.35)
- }
- actors.push({obj,path:full,pace:k<5?0:1.7,shift:k<5?Math.min(full.total-2,stageD[k]+3):k*full.total/26,car:false,npc:k<5})
+ vehicles.push({obj,path,pace:bus?7:10,shift:rnd()*path.total})
  }
  const coords=[]
  for(let j=0;j<700;j++)coords.push(rnd()*110-55,rnd()*58-12,rnd()*110-55)
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
  weatherObj=new T.Points(geo,new T.PointsMaterial({size:.21,color:0xffffff,transparent:true,opacity:.82}));sc.add(weatherObj)
- ;[sc,mat,luminous,batch,hero,limbs,seed,route,night]=state
+ ;[sc,mat,luminous,batch,seed,route,night]=state
 }
 const mapBounds=[-165,-410,1180,1030]
 function makeAtlas(){
@@ -2415,7 +2104,7 @@ function openCity(reset=false){
  remember('c'+zone)
  clean();mode='city';cityMode=true;cityPanel=false;document.body.className='play tour';makeAtlas();buildWorld()
  trip=readTrip();target=reset?0:trip.target;roadMode='guide';active=full;dist=reset?0:clamp(trip.d,0,stageD[Math.min(4,target)])
- here=full.at(dist);running=false;speed=1;hold=0;timeOfDay=trip.time||0;skyMode=trip.sky||0;angle=tilt=0;cityCam=1;dragStart=null
+ here=full.at(dist);running=false;speed=1;hold=0;timeOfDay=trip.time||0;skyMode=trip.sky||0;angle=tilt=0;dragStart=null
  focused=target<5&&Math.abs(dist-stageD[target])<.1
  heading=0;dirty=true;lastWrite=-1;cityHUD();paintNav();lightCity()
 }
@@ -2426,7 +2115,7 @@ function cityHUD(){
  '<button id="mini" class="glass" aria-label="'+L(119)+'"><canvas id="miniMap"></canvas><span>'+icon('pin')+' '+L(120)+'</span></button><div id="modes"><button class="pill" id="day"></button><button class="pill" id="climate"></button></div>'+
  '<div class="tripbottom">'+(ready?'<button id="meet" class="pill">'+(trip.stamp?'✓ '+M('name'+zone):'◉ '+M('guide'))+'</button>':'')+'<div class="distance"  id="distance"></div><div class="tctrl">'+(ready?'<button id="take" class="go">'+icon('cam')+' '+(target===0?L(121):L(77))+'</button>':target===5&&!off?'<button class="go" id="finish">'+L(122)+'</button>':'<button id="reverse" class="round" title="'+L(123)+'">◀</button><button id="pace" class="pill">1×</button><button id="move" class="go"></button><button id="forward" class="round" title="'+L(124)+'">▶</button>')+'</div></div><div id="attrib">'+credit+'</div>'
  bind('meet',conversation);bind('mini',showMap);bind('leave',exitCity);bind('guide',cityHelp);bind('journal',journal);bind('finish',journal);bind('take',takePic)
- bind('persp',()=>{cityCam=(cityCam+1)%3;angle=tilt=0;toast([L(125),L(126),L(61)][cityCam]);dirty=true})
+ if(!soft){bind('persp',toggleCam);syncPOV('persp')}
  bind('day',()=>{timeOfDay=(timeOfDay+1)%3;lightCity();saveTrip()})
  bind('climate',()=>{skyMode=(skyMode+1)%3;lightCity();saveTrip()})
  bind('pace',()=>{speed=speed===1?2:speed===2?3:1;$('#pace').textContent=speed+'×'})
@@ -2497,39 +2186,29 @@ function focusOn(p){
 }
 function cityDraw(dt,force=false){
  if(!gl){if(force)atlas($('#fallback'),false,true);return}
- const t=cityClock,p=here,y=ground(...p)
+ const t=cityClock,p=here
  let desired=focusOn(p),moving=(hold||running)&&!cityPanel
  if(force)heading=desired
  heading+=Math.atan2(sin(desired-heading),cos(desired-heading))*(1-Math.exp(-dt*5))
  let yaw=heading+angle
- let close=focused&&target<5&&cityCam===0
- let d=close?[9,11,1,4,10][target]:[25,5.75,0][cityCam]
- let eye=close?[10,9,8,11,29][target]:[37,3.06,1.48][cityCam]
- let pitch=close?[.027,-.067,-.047,-.38,-.71][target]:[-.927,d<3?-.075:-.293,.062][cityCam]
- if(close&&zone===1){d=[13,18,15,13,112][target];eye=[21,18,28,13,26][target];pitch=[-.33,-.26,-.42,-.29,.186][target]}
- if(close&&zone===2){d=[48,12,21,31,29][target];eye=[80,12,50,28,25][target];pitch=[-.54,-.28,-.34,-.13,-.157][target]}
- if(!close&&cityCam===0&&innerWidth<innerHeight){d=23;eye=40}
- if(!close&&cityCam===1){let fit=safeOffset(p,y,d,yaw,eye);if(fit<d){d=fit;eye=1.83+d*.24}}
- const cameraAt=geoVec(p,.43)
- worldCam.position.copy(cameraAt).add(v(-sin(yaw)*d,eye,cos(yaw)*d))
+ const cameraAt=geoVec(p,1.62+(moving?motion(.014*sin(dist*8.16)):0))
+ worldCam.position.copy(cameraAt)
+ const pitch=focused&&target<5?[[.14,.11,.08,.13,.14],[.14,.06,.05,.18,.38],[.03,.08,.04,.08,.08]][zone][target]:-.035
  worldCam.rotation.set(pitch+tilt,-yaw,0,'YXZ')
- worldCam.aspect=innerWidth/innerHeight;worldCam.fov=close?(zone===1&&target===4?66:57):cityCam===2?68:52;worldCam.updateProjectionMatrix()
- cityHero.position.copy(cameraAt);cityHero.rotation.y=-desired;cityHero.scale.setScalar(cityCam===0?2.46:1.04);cityHero.visible=cityCam!==2&&!focused&&d>2.8
- cityHero.userData.stride(cityCam===0?cityClock*9:dist*4.08, moving?1:0)
+ worldCam.aspect=innerWidth/innerHeight;worldCam.fov=innerWidth<innerHeight?76:68;worldCam.updateProjectionMatrix()
  navMesh.visible=!focused&&target<5||roadMode!=='guide'
- for(let {path,obj,pace,shift,car,npc} of actors){
+ for(let {path,obj,pace,shift} of vehicles){
  let j=(t*pace+shift)%path.total,a=path.at(j),b=path.at(Math.min(path.total,j+.25))
  obj.visible=length2(a,p)<128;if(!obj.visible)continue
- let ang=Math.atan2(b[0]-a[0],a[1]-b[1]),side=car?2.3:1.25
- obj.position.copy(geoVec([a[0]+cos(ang)*side,a[1]+sin(ang)*side],.29));obj.rotation.y=npc?-ang+pi:-ang
- if(!car)obj.position.y+=.065*Math.abs(sin(t*6))
+ let ang=Math.atan2(b[0]-a[0],a[1]-b[1]),side=2.3
+ obj.position.copy(geoVec([a[0]+cos(ang)*side,a[1]+sin(ang)*side],.29));obj.rotation.y=-ang
  }
  if(weatherObj.visible){
  weatherObj.position.copy(cameraAt);let pos=weatherObj.geometry.attributes.position
  for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*(skyMode===1?35:4.2);pos.setY(i,y<-6?55:y)}
  pos.needsUpdate=true
  }
- // Update the fixed sun shadow only when the walker leaves the central patch.
+ // Update the fixed sun shadow only when the camera leaves the central patch.
  if(force||keyLight.target.position.distanceToSquared(cameraAt)>625||keyLight.userData.refresh){
   keyLight.target.position.copy(cameraAt)
   keyLight.position.copy(cameraAt).add(v(-68,timeOfDay===1?57:116,44))
@@ -2543,10 +2222,10 @@ function cityTick(dt,t){
  let dir=hold||(running?1:0)
  if(dir&&!focused&&!(target>=5&&roadMode==='guide')){
  let max=roadMode==='guide'?stageD[target]:active.total
- dist=clamp(dist+dt*dir*speed*(cityCam===0||soft?(running?12:7):1.83),0,max)
+ dist=clamp(dist+dt*dir*speed*(running?10:1.83),0,max)
  here=active.at(dist)
  if(dist>=max-.001&&dir>0){
- running=false;hold=0;angle=tilt=0;cityCam=0
+ running=false;hold=0;angle=tilt=0
  if(roadMode==='return'){connectGuide()}
  else{focused=roadMode==='guide';saveTrip();cityHUD()}
  heading=focusOn(here)
@@ -2572,7 +2251,7 @@ function takePic(){
  trip.pics[i]=url;target++;focused=false;running=false;saveTrip()
  cityModal('<div class="kicker">'+codes[zone]+'　'+target+' / 5　·　'+(target===5?L(166):L(167))+'</div><h2>'+names[i]+'</h2><img src="'+url+'" alt="'+region()+'"><p>'+notes[i]+'</p><button id="continue" class="go">'+(target===5?L(122):L(169))+icon('go')+'</button><div class="row sub"><button id="saveCity">'+icon('save')+''+L(58)+'</button><button id="stayCity">'+L(170)+'</button></div>')
  bind('saveCity',()=>download(20+zone*5+i,url))
- function leavePic(go){closeTrip();cityCam=0;angle=tilt=0;heading=focusOn(here);running=go&&target<5;cityHUD();if(go&&target===5)journal()}
+ function leavePic(go){closeTrip();angle=tilt=0;heading=focusOn(here);running=go&&target<5;cityHUD();if(go&&target===5)journal()}
  bind('continue',()=>leavePic(true));bind('stayCity',()=>leavePic(false))
 }
 function cityKey(e){
@@ -2586,7 +2265,7 @@ function cityKey(e){
  if(e.code==='ArrowLeft'||e.code==='KeyA')angle-=.24
 }
 ui.addEventListener('pointerdown',e=>{if(!cityMode||cityPanel||e.target.closest('a,button,.veil'))return;dragStart=[e.clientX,e.clientY,angle,tilt];ui.setPointerCapture(e.pointerId)})
-ui.addEventListener('pointermove',e=>{if(cityMode&&dragStart&&!cityPanel){angle=dragStart[2]-(e.clientX-dragStart[0])*.007;tilt=clamp(dragStart[3]+(e.clientY-dragStart[1])*.004,-.51,.46);dirty=true}})
+ui.addEventListener('pointermove',e=>{if(cityMode&&dragStart&&!cityPanel){angle=dragStart[2]-(e.clientX-dragStart[0])*.007;tilt=clamp(dragStart[3]+(e.clientY-dragStart[1])*.004,-.8,1.14);dirty=true}})
 ui.addEventListener('lostpointercapture',()=>dragStart=null)
 window.addEventListener('keyup',e=>{if(['KeyW','KeyS','ArrowDown','ArrowUp'].includes(e.code))hold=0})
 window.addEventListener('pagehide',saveTrip)
@@ -2675,7 +2354,7 @@ function transferButtons(){
    modal('<div class="spread"><h2>'+L(176)+'</h2>'+btn('close','round','x',L(41))+'</div><p>'+L(177)+'</p><h3>'+L(27)+'　'+count()+' → '+Object.keys(combined).length+' / 12</h3><h3>'+L(153)+'　'+total(current)+' → '+total(next)+' / 15</h3>'+(fresh.extra?'<h3>'+T5('quest')+'　'+score5()+' → '+milestones.reduce((n,t,i)=>n+Math.max(t,fresh.extra.steps[i]),0)+' / 9</h3>':'')+'<p>'+M('merge')+'</p><button class="go" id="applyFile">'+L(179)+'</button>')
    bind('applyFile',()=>{
     records=combined;store();trip=next[zone];tripSaved=next.map((t,i)=>persist(i,t)).every(Boolean)
-    if(fresh.extra){milestones=mergeSteps(milestones,fresh.extra.steps);wear(fresh.extra.suit===3&&!victory()?0:fresh.extra.suit)}
+    if(fresh.extra){milestones=mergeSteps(milestones,fresh.extra.steps);suit=fresh.extra.suit;saveExtra()}
     closeModal();home(route)
     modal('<div class="spread"><h2>'+L(180)+'</h2>'+btn('close','round','x',L(41))+'</div><p>'+(tripSaved&&canSave&&recordable?L(181):L(182))+'</p><button class="go" id="ok">'+L(50)+'</button>')
     bind('ok',closeModal)
@@ -2809,6 +2488,7 @@ function nightBoat(){
 import tourCopy from './tour.json'
 const T5=k=>tourCopy[k][li],tourKey='plomus:extra:05'
 const stampCount=()=>maps.filter((m,i)=>readTrip(i).stamp).length
+// Keep the legacy suit value solely for passport round trips.
 let milestones=[0,0,0],suit=0,area=0,sceneStep=0,craft=null,arrived=false,flow=0,travelTime=0,recordable=true
 const score5=()=>milestones.reduce((a,b)=>a+b,0),victory=()=>score5()===9&&stampCount()===3&&totalPhotos()===27
 const checkExtra=validExtra
@@ -2816,36 +2496,8 @@ function extraRecord(){return {steps:milestones,suit}}
 function saveExtra(){try{localStorage.setItem(tourKey,JSON.stringify(extraRecord()));recordable=true}catch{recordable=false}}
 function getExtra(){
  try{let saved=JSON.parse(localStorage.getItem(tourKey));if(checkExtra(saved)){milestones=saved.steps;suit=saved.suit}}catch{recordable=false}
- if(suit===3&&!victory())suit=0
 }
-const swatches=[[0xf04d28,0xffb729,0x385267],[0x13967f,0x253948,0xf1ce8d],[0x264778,0xfff4dd,0xe34c36],[0xffb91b,0xf7e19f,0x62345d]]
-
-function outfit(model){
- if(!model)return
- model.userData.colorize(swatches[suit])
- if(!model.userData.gear){
-  const chest=model.children[0].children[0]
-  model.userData.gear=swatches.map((c,i)=>{
-   let g=group(i===3?chest.children[0]:chest)
-   if(i===1){cyl(0x0f736c,0,.028,0,.297,.257,.62,14,g);box(cream,0,.425,-.142,.34,.036,.023,0,.35,0,g);box(0xff9377,.09,.32,-.161,.032,.16,.018,0,.21,0,g)}
-   if(i===2){box(cream,0,.36,-.147,.36,.071,.043,0,0,0,g);box(red,0,.2,-.163,.33,.037,.023,0,0,0,g);box(navy,0,.32,.37,.19,.043,.021,0,0,0,g)}
-   if(i===3){cyl(gold,0,.191,0,.124,.062,1,16,g,true);for(let a=0;a<10;a++)cyl(gold,sin(a*pi/5)*.102,.232,cos(a*pi/5)*.102,.04,a%2?.079:.129,0,6,g,true)}
-   return g
-  })
- }
- model.userData.gear.forEach((g,j)=>g.visible=suit===j)
-}
-
-function wear(i){suit=i;outfit(hero);outfit(cityHero);saveExtra();dirty=true}
 const panelTitle=(label,sub)=>'<div class="spread"><div><div class="kicker">'+sub+'</div><h2>'+label+'</h2></div>'+btn('close','round','x',L(41))+'</div>'
-function wardrobe(){
- if(overlay)closeModal()
- modal(panelTitle(T5('ward'),'SEOUL　/　STUDIO')+'<div class="suits">'+swatches.map(([a,b,c],i)=>{
- const color=n=>'#'+n.toString(16).padStart(6,'0')
- return '<button id="wear'+i+'" '+(i===suit?'class="on"':'')+(i===3&&!victory()?' disabled':'')+'><svg viewBox="0 0 96 90"><ellipse cx="48" cy="81" rx="27" ry="4" fill="#b8c5ba"/><path d="M39 61v16m18-16v16" stroke="#1d3856" stroke-width="12"/><rect x="32" y="37" width="32" height="28" rx="7" fill="'+color(a)+'"/><path d="M31 44l-6 15m40-15 6 15" stroke="'+color(a)+'" stroke-width="10" stroke-linecap="round"/><circle cx="48" cy="29" r="15" fill="#452e32"/><path d="M30 22Q30 5 48 5T66 22" fill="'+color(b)+'"/><rect x="25" y="20" width="46" height="5" rx="2" fill="'+color(b)+'"/><rect x="36" y="42" width="24" height="19" rx="4" fill="'+color(c)+'"/><path d="M37 51h22" stroke="#fff0c4" stroke-width="2"/></svg>'+T5('out'+i)+'<small>'+(i===suit?'✓ '+T5('equip'):i===3&&!victory()?T5('lock'):'')+'</small></button>'
- }).join('')+'</div><button class="go" id="closetDone">'+L(50)+'</button>','wardrobe')
- swatches.forEach((c,i)=>bind('wear'+i,()=>{wear(i);wardrobe()}));bind('closetDone',closeModal)
-}
 function medal(){
  const out=document.createElement('canvas');out.width=1280;out.height=820
  const c=out.getContext('2d');c.fillStyle='#fff6dd';c.fillRect(0,0,1280,820)
@@ -2864,9 +2516,9 @@ function missionMenu(){
  modal(panelTitle(T5('quest'),'PLOMUS　/　'+score5()+' OF 9')+
  '<div class="missionList">'+milestones.map((n,i)=>'<button id="tour'+i+'"><i>'+icon(['gate','house','wave'][i])+'</i><span>'+T5('t'+i)+'<small>'+T5('b'+i)+'</small></span><em>'+(n===3?'✓ ':'')+n+'/3</em></button>').join('')+'</div>'+
  '<div class="seal"><strong>'+T5('all')+'</strong><p>'+T5('pics')+' '+totalPhotos()+'/27　'+M('stamps')+' '+stampCount()+'/3　'+T5('quest')+' '+score5()+'/9</p><p>'+T5(done?'reward':'earn')+'</p></div>'+
- (done?'<button class="go" id="award">'+T5('award')+'</button>':'')+'<button class="go plain" id="outfits">'+T5('ward')+'</button>'+(!recordable?'<p>'+L(182)+'</p>':''),'missions')
+ (done?'<button class="go" id="award">'+T5('award')+'</button>':'')+(!recordable?'<p>'+L(182)+'</p>':''),'missions')
  for(let i=0;i<3;i++)bind('tour'+i,()=>launch(i))
- bind('outfits',wardrobe);bind('award',medal)
+ bind('award',medal)
 }
 const marks=[[[-2.6,19],[1.65,4],[0,-5]],[[-1.7,20],[1.7,8],[-1.7,-4]],[[0,32],[0,4],[0,-24]]]
 function launch(i){
@@ -2874,7 +2526,7 @@ function launch(i){
  clean();area=i;sceneStep=milestones[i]%3
  const prev=sceneStep?marks[i][sceneStep-1]:[0,i===2?51:32]
  px=prev[0];pz=prev[1];mode='mission';document.body.className='play adventure'
- makeScene(i+12);arrived=false;travelTime=flow=0;first=false;missionHUD()
+ makeScene(i+12);arrived=false;travelTime=flow=0;missionHUD()
 }
 function missionHUD(){
  let boat=area===2,cur=area*3+sceneStep
@@ -2941,16 +2593,14 @@ function missionTick(dt,t){
  if(!dirty&&!boat&&(arrived||!dx&&!dz)&&!drag&&!walking)return
  lastDraw=t;walking=!arrived&&(Math.abs(dx)+Math.abs(dz)>.03)
 
- let height=boat?1.03+sin(travelTime*2)*.08:area===0?.1:.04
- if(craft){craft.position.set(0,height-1,pz);craft.rotation.z=sin(travelTime*1.8)*.016}
- hero.position.set(px,height,pz);hero.visible=!arrived||boat;hero.rotation.y=walking&&!boat?Math.atan2(-dx,-dz):0
- hero.userData.stride(step,walking&&!boat?1:0)
+ let height=boat?1.03+motion(sin(travelTime*2)*.08):area===0?.1:.04
+ if(craft){craft.position.set(0,height-1,pz);craft.rotation.z=motion(sin(travelTime*1.8)*.016)}
  beacon.visible=!boat&&!arrived;beacon.position.set(x,.17,z);beacon.rotation.y=travelTime*1.7
- let cameraX=px,camY=3.15,camZ=pz+5,focusX=px,focusY=1.73,focusZ=pz-5
- if(area===0&&arrived){cameraX=0;camZ=pz+2.8;camY=2.2;focusX=[-4.1,3.75,0][sceneStep];focusY=[1,3.2,2.85][sceneStep];focusZ=[17,2,-12][sceneStep]}
- if(area===1&&arrived){cameraX=0;camY=2.08;camZ=pz+1.75;focusX=sceneStep===1?3.35:-3.35;focusY=2;focusZ=pz-3}
- if(boat){camY=height+3.5;camZ=pz+7.2;focusX=sceneStep===1?12:0;focusZ=sceneStep===1?pz-8:pz-34;focusY=sceneStep===2?11:sceneStep===1?3.8:5.9}
- cam.fov=innerWidth<innerHeight?72:60;cam.position.set(cameraX,camY,camZ)
+ let focusX=px,focusY=height+1.46,focusZ=pz-5
+ if(area===0&&arrived){focusX=[-4.1,3.75,0][sceneStep];focusY=[1,3.2,2.85][sceneStep];focusZ=[17,2,-12][sceneStep]}
+ if(area===1&&arrived){focusX=sceneStep===1?3.35:-3.35;focusY=2;focusZ=pz-3}
+ if(boat){focusX=sceneStep===1?12:0;focusZ=sceneStep===1?pz-8:pz-34;focusY=sceneStep===2?11:sceneStep===1?3.8:5.9}
+ cam.fov=innerWidth<innerHeight?76:68;cam.zoom=1;cam.position.set(px,height+1.62+(walking&&!boat?motion(.015*sin(step*2)):0),pz)
  cam.lookAt(focusX,focusY,focusZ);cam.rotation.reorder('YXZ');cam.rotateY(look);cam.rotateX(head)
  cam.updateProjectionMatrix();cam.updateMatrixWorld();draw();dirty=false
 }
@@ -3010,7 +2660,7 @@ function passport(tab){
   view+='<button class="pitem" id="jump'+row.id+'" style="--t:'+c+'"><i>'+(row.complete?'✓':String(row.i+1).padStart(2,'0'))+'</i><span>'+entryName(row)+'<small>'+entryTip(row)+'</small></span><div>'+row.done+'/'+row.total+'<div class="pdots">'+row.flags.map(f=>'<b class="'+(f?'yes':'')+'"></b>').join('')+'</div></div>'+icon('go')+'</button>'
  }
  view+='<p class="phint">'+(complete?T5('reward'):B('goal'))+'</p>'+
- '<div class="pfoot"><button id="passAlbum">'+icon('cam')+L(27)+'</button><button id="passWard">'+T5('ward')+'</button></div>'+
+ '<div class="pfoot"><button id="passAlbum">'+icon('cam')+L(27)+'</button></div>'+
  '<div id="offline" role="status">'+(offlineLabel?B(offlineLabel):'')+'</div>'
  if(!recordable||!canSave||!tripSaved)view+='<p>'+L(182)+'</p>'+transferUI()
  modal(view+seals8.link(),'passport');bind('seals8',seals8.open)
@@ -3018,7 +2668,7 @@ function passport(tab){
  for(let [id] of tabs)bind('tab'+id,()=>passport(id))
  for(let row of rows)bind('jump'+row.id,()=>openEntry(row))
  bind('pickup',complete?medal:()=>openEntry(next))
- bind('passAlbum',()=>{closeModal();album()});bind('passWard',wardrobe)
+ bind('passAlbum',()=>{closeModal();album()})
 }
 function pauseTrip(){
  pressed={};drag=null;joy=[0,0];hold=0;dragStart=null

@@ -6,7 +6,7 @@ s=P('main.js').read_text()
 P('qa.js').write_text(s.replace('home(0);requestAnimationFrame(cycle)',"""home(0);window.qa=(i)=>{
  start(i);camera();draw()
  let fail=x=>{throw Error(x)}
- if(i===0){toggleCam();if(!first)fail('view');toggleCam()}
+ if(i===0){const old=steadyPOV;toggleCam();if(steadyPOV===old)fail('steady');toggleCam()}
  if(i%2===0){pressed.KeyD=true;for(let j=0;j<5;j++)walk(.1);pressed.KeyD=false}
  document.getElementById('auto').click()
  for(let j=0;j<100&&mode==='walk';j++)walk(.1)

@@ -5,7 +5,7 @@ s=P('main.js').read_text().replace("home(0);requestAnimationFrame(cycle)",'''hom
 window.testScene=(i)=>{
 const click=id=>document.getElementById(id).click()
 let assert=(v,m)=>{if(!v)throw Error(m)}
-click("closet");click("wear"+i);click("closetDone");assert(suit===i,'suit')
+assert(!document.querySelector('#closet'),'no wardrobe');const previous=steadyPOV;click('stabilize');assert(previous!==steadyPOV,'steady')
 click("quests");click("tour"+i)
 const shots=[]
 for(let j=0;j<3;j++){
@@ -35,5 +35,5 @@ for env in sys.argv[1:] or ['desk','portrait','soft']:
   assert soft==(env=='soft')
   for j,s in enumerate(imgs):P(f'm{env}{i}{j}.jpg').write_bytes(base64.b64decode(s.split(',')[1]))
   print(env,i,[len(p) for p in imgs],flush=True)
- b.reload();assert b.evaluate('progress()')==[9,2];b.close()
+ b.reload();assert b.evaluate('progress()')==[9,0];b.close()
 browser.close()

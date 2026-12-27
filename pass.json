@@ -1,17 +1,92 @@
 {
- "name":["여행 여권","Travel passport","旅のパスポート","旅行护照"],
- "next":["이어 하기","Continue","続きから","继续"],
- "first":["탐험 시작","Start exploring","探検を始める","开始探索"],
- "city":["지역 탐험","Districts","街歩き","街区"],
- "stamp":["여행자 도장","Traveler stamp","旅人のスタンプ","旅人印章"],
- "goal":["모든 목표를 달성하면 황금 의상과 완주 기념증을 받습니다.","Finish all goals to unlock the gold outfit and certificate.","全目標を達成すると金色の衣装と記念証がもらえます。","完成所有目标即可获得金色服装和纪念证书。"],
- "ready":["오프라인 준비 완료","Offline ready","オフライン対応","可离线使用"],
- "web":["오프라인 파일을 준비하려면 연결을 확인하고 다시 여세요.","Reconnect and reopen to prepare offline play.","オフライン用の保存には再接続して開き直してください。","请重新联网并打开以准备离线内容。"],
- "local":["오프라인 파일","Standalone file","単体ファイル","离线文件"],
- "collected":["완료","Done","達成","完成"],
- "view":["사진 보기","View photos","写真を見る","查看照片"],
- "open":["이동","Play","遊ぶ","前往"],
- "locked":["완주까지","Remaining","残り","剩余"],
- "left":["개","goals","個","项"],
- "retry":["다시 즐기기","Replay","もう一度遊ぶ","重玩"]
+ "name": [
+  "여행 여권",
+  "Travel passport",
+  "旅のパスポート",
+  "旅行护照"
+ ],
+ "next": [
+  "이어 하기",
+  "Continue",
+  "続きから",
+  "继续"
+ ],
+ "first": [
+  "탐험 시작",
+  "Start exploring",
+  "探検を始める",
+  "开始探索"
+ ],
+ "city": [
+  "지역 탐험",
+  "Districts",
+  "街歩き",
+  "街区"
+ ],
+ "stamp": [
+  "여행자 도장",
+  "Traveler stamp",
+  "旅人のスタンプ",
+  "旅人印章"
+ ],
+ "goal": [
+  "모든 목표를 달성하면 완주 기념증을 받습니다.",
+  "Finish all goals to unlock the certificate.",
+  "全目標を達成すると記念証がもらえます。",
+  "完成所有目标即可获得纪念证书。"
+ ],
+ "ready": [
+  "오프라인 준비 완료",
+  "Offline ready",
+  "オフライン対応",
+  "可离线使用"
+ ],
+ "web": [
+  "오프라인 파일을 준비하려면 연결을 확인하고 다시 여세요.",
+  "Reconnect and reopen to prepare offline play.",
+  "オフライン用の保存には再接続して開き直してください。",
+  "请重新联网并打开以准备离线内容。"
+ ],
+ "local": [
+  "오프라인 파일",
+  "Standalone file",
+  "単体ファイル",
+  "离线文件"
+ ],
+ "collected": [
+  "완료",
+  "Done",
+  "達成",
+  "完成"
+ ],
+ "view": [
+  "사진 보기",
+  "View photos",
+  "写真を見る",
+  "查看照片"
+ ],
+ "open": [
+  "이동",
+  "Play",
+  "遊ぶ",
+  "前往"
+ ],
+ "locked": [
+  "완주까지",
+  "Remaining",
+  "残り",
+  "剩余"
+ ],
+ "left": [
+  "개",
+  "goals",
+  "個",
+  "项"
+ ],
+ "retry": [
+  "다시 즐기기",
+  "Replay",
+  "もう一度遊ぶ",
+  "重玩"
+ ]
 }
