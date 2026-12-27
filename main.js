@@ -1,3 +1,96 @@
+// Seeded foliage cutouts, layered around each crown in world space. The CPU
+// path samples the same RGBA atlas and tests every fragment against depth.
+function canopy(x,y,z,w,h,theme,variant=0){
+ const bank=sc.userData.canopies??=new Map(),key=theme*3+variant
+ if(!bank.has(key)){
+  let n=theme===5?96:192,buf=new Uint8Array(n*n*4),seed=3789+variant*419
+  const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+  const palettes=[
+   [0x182e24,0x25462e,0x426233,0x638044,0x9aa756],
+   [0x47251b,0x87381c,0xb55221,0xd9842f,0xffbb43],
+   [0x653e43,0xb96271,0xe796a3,0xffc5c2,0xffece2],
+   [0x091a23,0x112f36,0x103636,0x26504f,0x56705a],
+   [0x0e2c2b,0x144937,0x276447,0x497b4a,0x91ad5c],
+   [0xffb458]
+  ][theme]
+  function paint(u,v,r,c,lum){
+   for(let yy=Math.floor(v-r);yy<=v+r;yy++)for(let xx=Math.floor(u-r*1.32);xx<=u+r*1.32;xx++){
+    if(xx<0||xx>=n||yy<0||yy>=n||((xx-u)*.77)**2+(yy-v)**2>r*r)continue
+    const p=4*(yy*n+xx)
+    buf[p]=Math.min(255,(c>>16)*lum);buf[p+1]=Math.min(255,((c>>8)&255)*lum);buf[p+2]=Math.min(255,(c&255)*lum);buf[p+3]=255
+   }
+  }
+  if(theme===5){
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    let a=4*(j*n+i),r=Math.min(1,Math.hypot(i-48,j-48)/48)
+    buf[a]=255;buf[a+1]=180;buf[a+2]=76;buf[a+3]=Math.round(136*(1-r)**3)
+   }
+  }else{
+   const buds=[]
+   for(let j=0;j<54;j++){
+    const a=j*2.4,d=Math.sqrt(rnd()),cx=96+Math.sin(a)*d*62,cy=102+Math.cos(a)*d*53,r=13+18*rnd()
+    buds.push({cx,cy,r})
+    for(let k=0;k<58;k++){
+     const t=k/58
+     paint(96+(cx-96)*t+Math.sin(t*3.1)*(cx-96)*.087,34+(cy-34)*t,1.4-t,0x433a2a,theme===3?.5:1)
+    }
+   }
+   for(let {cx,cy,r} of buds){
+    for(let k=0;k<154;k++){
+     const a=rnd()*6.283,d=Math.sqrt(rnd()),u=Math.sin(a)*d,v=Math.cos(a)*d
+     const f=.49+(cy-95)*.0043-.16*u+.21*v+.43*(rnd()-.5)
+     paint(cx+u*r*1.08,cy+v*r,1+rnd()*2.43,palettes[Math.max(0,Math.min(4,Math.floor(f*5)))],.79+rnd()*.29)
+    }
+   }
+  }
+  const tex=new T.DataTexture(buf,n,n,T.RGBAFormat)
+  tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+  const mat=new T.SpriteMaterial({map:tex,transparent:theme===5,alphaTest:theme===5?0:.42,depthWrite:theme!==5,blending:theme===5?T.AdditiveBlending:T.NormalBlending})
+  bank.set(key,mat)
+ }
+ const s=new T.Sprite(bank.get(key));s.position.set(x,y,z);s.scale.set(w,h,1);s.userData.lightHalo=theme===5
+ sc.add(s)
+}
+function foliagePixels(pv,w,h){
+ const q=new T.Vector4(),scale=.5*h*cam.projectionMatrix.elements[5]
+ for(const obj of sc.children){
+  if(!obj.isSprite||!obj.visible)continue
+  const p=obj.position;q.set(p.x,p.y,p.z,1).applyMatrix4(pv)
+  if(q.w<.25)continue
+  const d=1/q.w,W=scale*obj.scale.x*d,H=scale*obj.scale.y*d,l=(1+q.x*d)*w/2-W/2,t=(1-q.y*d)*h/2-H/2
+  const x1=Math.max(0,Math.ceil(l)),x2=Math.min(w,Math.ceil(l+W)),y1=Math.max(0,Math.ceil(t)),y2=Math.min(h,Math.ceil(t+H))
+  if(x1>=x2||y1>=y2)continue
+  const {width:n,data:b}=obj.material.map.image,glow=obj.userData.lightHalo,f=Math.min(.68,q.w*q.w*.000066)
+  for(let y=y1;y<y2;y++){
+   let row=(n-1-Math.floor((y-t)*n/H))*n
+   for(let x=x1,k=y*w+x1;x<x2;x++,k++){
+    if(d<=depth[k])continue
+    const u=(row+Math.floor((x-l)*n/W))*4,alpha=b[u+3]
+    if(!alpha)continue
+    let col=pixels[k],r,g,bl
+    if(glow){
+     if(!col)continue
+     r=Math.min(255,(col&255)+alpha);g=Math.min(255,((col>>8)&255)+alpha*.68);bl=Math.min(255,((col>>16)&255)+alpha*.25)
+    }else{
+     depth[k]=d;r=b[u]*(1-f)+f*(night?42:179);g=b[u+1]*(1-f)+f*(night?56:201);bl=b[u+2]*(1-f)+f*(night?77:215)
+    }
+    pixels[k]=0xff000000|(bl<<16)|(g<<8)|(r|0)
+   }
+  }
+ }
+}
+// Soft edge occlusion and a little stone/wood grain for software rendering.
+function finishPixels(w,h){
+ for(let y=3;y<h-3;y++)for(let x=3,k=y*w+3;x<w-3;x++,k++){
+  let d=depth[k];if(d<.014)continue
+  let c=pixels[k],n=((Math.imul(k^75329,16978927)>>>27)-15)*.29
+  const e=Math.max(depth[k-3],depth[k+3],depth[k-3*w],depth[k+3*w])-d
+  if(e>d*.042&&e<d*.58)n-=Math.min(20,e*150/d)
+  let red=c&255,green=(c>>8)&255,blue=(c>>16)&255
+  pixels[k]=0xff000000|Math.max(0,Math.min(255,red+n))|Math.max(0,Math.min(255,green+n))<<8|Math.max(0,Math.min(255,blue+n))<<16
+ }
+}
+
 import textList from './texts.json'
 const locales=['ko','en','ja','zh-Hans'],nativeNames=['한국어','English','日本語','简体中文'],langKey='plomus:walks:locale',signTextures=[]
 const defaultLocale=()=>{let saved;try{saved=localStorage.getItem(langKey)}catch{}let browser=(navigator.language||'en').toLowerCase().split('-')[0];return locales.includes(saved)?saved:browser==='zh'?'zh-Hans':['ko','ja'].includes(browser)?browser:'en'}
@@ -243,10 +336,14 @@ function tree(x,z,y=0,s=1){
  let palette=[[0xffaaba,0xffc0bf,0xffdde0,0xf486a6],[0x6fab42,0x53995a,0xa9cc4a,0x438659],[0xff8a21,0xe15522,0xffbc39,0xb54829],[0x335e61,0x37675f,0x364562,0x287671]][route]
  box(0x684237,x,y+1.9*s,z,.36*s,3.8*s,.36*s,0,.05)
  for(let a of [-1,1])box(0x704436,x+a*.63*s,y+3*s,z,.23*s,2*s,.23*s,0,-a*.73)
- for(let j=0;j<(soft?5:12);j++){let a=j*2.4,r=1.92*Math.sqrt(j/(soft?5:12)),w=1.18+rnd()*.53
- ball(pick(palette),x+r*s*cos(a),y+s*(5.3-r*.8+rnd()*.72),z+r*s*sin(a),w*s,w*s*.9,w*s)}
+ for(let j=0;j<5;j++){
+  const a=j*2.4+x,r=1.82*Math.sqrt(j/5),w=s*(3.92-r*.29)
+  canopy(x+r*s*cos(a),y+s*(5.12-r*.71+rnd()*.57),z+r*s*sin(a),w,w*.92,[2,4,1,3][route],j%3)
+ }
 }
+
 function lamp(x,z){
+ if(route>=2)canopy(x,3.45,z,2.47,2.46,5)
  cyl(navy,x,1.65,z,.095,3.3,.69,6);cyl(navy,x,.24,z,.2,.48,.81,6)
  box(0xffe9a2,x,3.45,z,.46,.73,.46,0,0,0,null,true)
  for(let j of [-1,1])box(navy,x+j*.245,3.45,z+.23,.04,.76,.04)
@@ -388,7 +485,19 @@ function expeditionWalker(scene,swatch){
   oval(fore,skin,-s*.022,-.311,-.036,.015,.042,.015)
   rig.push({s,thigh,shin,boot,arm,fore})
  }
- const shadow=piece(root,new T.CircleGeometry(.29,18),0x392f27,0,.019,0)
+ // Compression straps, rolled weather cover and stitched patch.
+ for(let side of [-1,1]){
+  bar(chest,webbing,side*.11,.125,.294,.014,.15,.014)
+  bar(chest,0xb8a77d,side*.11,.126,.304,.026,.032,.009)
+  bar(chest,webbing,side*.11,.126,.311,.014,.018,.008)
+ }
+ const roll=piece(chest,new T.CylinderGeometry(.049,.049,.341,12),0x79755b,0,.019,.209)
+ roll.rotation.z=Math.PI/2
+ for(let i of [-1,1])piece(chest,new T.CylinderGeometry(.052,.052,.03,12),webbing,.099*i,.019,.209).rotation.z=Math.PI/2
+ bar(chest,0xefe0ae,0,.263,.31,.075,.041,.006)
+ bar(chest,0x374a44,-.009,.261,.316,.033,.021,.005).rotation.z=.55
+ bar(chest,0x374a44,.008,.261,.316,.033,.021,.005).rotation.z=-.55
+ const shadow=piece(root,new T.CircleGeometry(.29,18),0x4b4035,0,.019,0)
  shadow.rotation.x=-Math.PI/2;shadow.material.transparent=true;shadow.material.opacity=.38;shadow.material.depthWrite=false;shadow.scale.y=.71
  root.userData.colorize=colors=>parts.forEach(([m,k])=>m.color.set(colors[k]))
  root.userData.stride=(phase,motion,slope=0)=>{
@@ -448,7 +557,7 @@ function resize(){let w=innerWidth,h=innerHeight;cam.aspect=w/h
 window.addEventListener('resize',resize);resize()
 function camera(){
  let f=cam.aspect,home=mode==='home',photo=mode==='shot'||mode==='result'
- hero.visible=!home&&!photo&&!first;star.visible=!got&&!home&&!photo;hoop.visible=!home&&!photo;hero.position.set(px,.018,pz);hero.rotation.y=sway
+ cam.zoom=freeLens?glassZoom:1;hero.visible=!home&&!photo&&!first;star.visible=!freeLens&&!got&&!home&&!photo;hoop.visible=!freeLens&&!home&&!photo;hero.position.set(px,.018,pz);hero.rotation.y=sway
  hero.userData.stride(step,walking?1:0)
  star.position.y=1.17+sin(elapsed*3)*.17;star.rotation.y=sin(elapsed*2)*.49;hoop.rotation.y=elapsed*.4;motes.position.set(sin(elapsed*.5),-(elapsed*.71%6),0)
  let ht=stops[idx][2]
@@ -462,8 +571,8 @@ function camera(){
  cam.fov=53/zoom;cam.position.set(px*.68+offset,idx===8?3:2.1,z);cam.lookAt(0,(idx===8?12.4:ht*.98)+framing,0)
  }else{
  cam.fov=first?66:59;let d=first?0:5.25
- cam.position.set(px+sin(look)*d,first?1.62+(walking?.04*sin(step*2):0):3.19,pz+cos(look)*d)
- cam.rotation.set((first?.074:-.17)+head,look,0,'YXZ')
+ cam.position.set(px+sin(look)*d,first?1.62+(walking?.022*sin(step*2):0):2.53,pz+cos(look)*d)
+ cam.rotation.set((first?.025:-.143)+head,look,0,'YXZ')
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
@@ -532,6 +641,7 @@ function painter(){
   for(let t=2;t<poly.length;t++)raster(poly[0],poly[t-1],poly[t],color,w,h)
  }
  }} })
+ foliagePixels(pv,w,h);finishPixels(w,h)
  ctx.putImageData(frame,0,0)
 }
 
@@ -547,7 +657,7 @@ const routeIcon=r=>icon(['gate','house','tower','wave'][r])
 const totalPhotos=()=>count()+maps.reduce((n,_,i)=>n+readTrip(i).pics.filter(validPhoto).length,0)
 const book=()=>'<button class="pill" id="book">'+icon('book')+''+L(27)+' <b>'+totalPhotos()+'/27</b></button>'
 function bind(id,fn){let e=document.getElementById(id);if(e)e.onclick=fn}
-function clean(){drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;sway=0;dirty=true}
+function clean(){freeLens=false;glassZoom=1;cam.zoom=1;drag=null;auto=false;walking=false;joy=[0,0];pressed={};look=0;head=0;overlay=false;sway=0;dirty=true}
 function home(r=route){
  clean();mode='home';document.body.className='';makeScene(r*3+(r>=2?2:0))
  sky.style.backgroundImage='url(./scenery-'+r+'.webp)'
@@ -587,7 +697,7 @@ function start(i){
 }
 function renderWalk(){
  ui.innerHTML=top()+'<div id="tag" class="tag"></div><div class="hint" id="hint"></div><div class="nav"><div class="stick" id="stick"><i style="top:2px">⌃</i><i style="bottom:2px;transform:rotate(180deg)">⌃</i><i style="left:8px">‹</i><i style="right:8px">›</i><b id="knob"></b></div><button class="pill" id="auto"></button></div>'
- common();updateAuto();bind('auto',()=>{auto=!auto;look=head=0;updateAuto()})
+ common();updateAuto();installLens();bind('auto',()=>{auto=!auto;look=head=0;updateAuto()})
  const stick=$('#stick')
  function move(e){if(!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,k=Math.max(1,Math.hypot(x,y)/39);joy=[x/k/39,y/k/39];$('#knob').style.transform='translate('+x/k+'px,'+y/k+'px)'}
  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e)};stick.onpointermove=move;stick.onlostpointercapture=()=>{joy=[0,0];if($('#knob'))$('#knob').style.transform='none'}
@@ -595,7 +705,7 @@ function renderWalk(){
 function updateAuto(){let b=$('#auto');b.classList.toggle('auto',auto);b.innerHTML=icon('walk')+(auto?L(62):L(63))}
 let drag=null
 ui.onpointerdown=e=>{if(overlay||!['walk','shot','mission'].includes(mode)||e.target.closest('button,.stick,.capture'))return;drag=[e.clientX,e.clientY,mode==='shot'?offset:look,mode==='shot'?framing:head,e.pointerId];ui.setPointerCapture(e.pointerId)}
-ui.onpointermove=e=>{if(drag&&e.pointerId===drag[4]&&mode==='shot'&&!overlay){offset=clamp(drag[2]-(e.clientX-drag[0])*.025,-4,4);framing=clamp(drag[3]+(e.clientY-drag[1])*.01,-2,2);dirty=true}if(drag&&e.pointerId===drag[4]&&(mode==='walk'||mode==='mission')&&!overlay){look=clamp(drag[2]+(e.clientX-drag[0])*.005,-1.24,1.24);head=clamp(drag[3]+(e.clientY-drag[1])*.004,-.23,.77);dirty=true}}
+ui.onpointermove=e=>{if(drag&&e.pointerId===drag[4]&&mode==='shot'&&!overlay){offset=clamp(drag[2]-(e.clientX-drag[0])*.025,-4,4);framing=clamp(drag[3]+(e.clientY-drag[1])*.01,-2,2);dirty=true}if(drag&&e.pointerId===drag[4]&&(mode==='walk'||mode==='mission')&&!overlay){look=clamp(drag[2]+(e.clientX-drag[0])*.005,freeLens?-3.14:-1.24,freeLens?3.14:1.24);head=clamp(drag[3]+(e.clientY-drag[1])*.004,-.23,.77);dirty=true}}
 ui.onlostpointercapture=e=>{if(e.pointerId===drag?.[4])drag=null}
 function walk(dt){
  let x=joy[0]+(pressed.KeyD||pressed.ArrowRight?1:0)-(pressed.KeyA||pressed.ArrowLeft?1:0),dz=joy[1]+(pressed.KeyS||pressed.ArrowDown?1:0)-(pressed.KeyW||pressed.ArrowUp?1:0)
@@ -643,6 +753,8 @@ window.onkeydown=e=>{
  if(e.target?.tagName==='SELECT')return
  if(cityMode)return cityKey(e)
  if(mode==='mission')return missionKey(e)
+ if(!overlay&&mode==='walk'&&e.code==='KeyP'&&!e.repeat){$('#sceneBtn').click();return}
+ if(!overlay&&freeLens){if(e.code==='Escape')$('#outPhoto').click();return}
  if(!overlay&&mode==='home'&&e.code==='KeyP'){passport();return}
  if(e.code==='Escape'){if(overlay&&mode!=='result')closeModal();else home();return}
  if(overlay||e.repeat)return
@@ -650,6 +762,31 @@ window.onkeydown=e=>{
  if(mode==='walk'){if(e.code==='KeyV')toggleCam();if(e.code==='KeyF')$('#auto').click();pressed[e.code]=true}
 }
 window.onkeyup=e=>delete pressed[e.code];window.onblur=()=>{pressed={};joy=[0,0];drag=null}
+let freeLens=false,eyeBackup=false,glassZoom=1
+const photoCopy=[['풍경 촬영','Scenic camera','風景撮影','风景拍摄'],['사진 저장','Save photo','写真を保存','保存照片'],['JPEG 내려받기','Download JPEG','JPEGを保存','下载 JPEG'],['휴대폰에서는 사진을 길게 눌러 저장할 수 있어요.','On mobile, press and hold the photo to save it.','スマホでは写真を長押しして保存できます。','在手机上长按照片即可保存。']]
+function installLens(){
+ const p=i=>photoCopy[i][li]
+ ui.insertAdjacentHTML('beforeend','<button class="round" id="sceneBtn" title="'+p(0)+'" aria-label="'+p(0)+'">'+icon('cam')+'</button><div class="optic"><button id="outPhoto" class="round" aria-label="'+L(41)+'">'+icon('x')+'</button><strong>'+stops[idx][0]+'</strong><div><button class="round" id="scaleShot">1×</button><button id="pressShot" aria-label="'+p(1)+'"></button><b>'+p(1)+'</b></div></div>')
+ function flip(){
+  if(mode!=='walk'||overlay)return
+  freeLens=!freeLens
+  if(freeLens){eyeBackup=first;first=true;walking=auto=false;updateAuto();pressed={};joy=[0,0];drag=null}
+  else first=eyeBackup
+  document.body.classList.toggle('scenic',freeLens)
+  glassZoom=1;$('#scaleShot').textContent='1×';dirty=true
+ }
+ bind('sceneBtn',flip);bind('outPhoto',flip)
+ bind('scaleShot',()=>{glassZoom=glassZoom===1?1.5:glassZoom===1.5?2:1;$('#scaleShot').textContent=glassZoom+'×';dirty=true})
+ bind('pressShot',()=>{
+  camera();draw()
+  const c=document.createElement('canvas'),w=c.width=cv.width,h=c.height=cv.height,ctx=c.getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,h)
+  gradient.addColorStop(0,colors[route][0]);gradient.addColorStop(.62,colors[route][1])
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.drawImage(cv,0,0)
+  const data=c.toDataURL('image/jpeg',.94)
+  modal('<div class="spread"><h2>'+stops[idx][0]+'</h2>'+btn('close','round','x',L(41))+'</div><img class="scenePreview" alt="'+stops[idx][0]+'" src="'+data+'"><p>'+p(3)+'</p><a download="Seoul-'+idx+'-'+Date.now()+'.jpg" class="saveScene" href="'+data+'">'+p(2)+'</a>','photobox')
+ })
+}
+
 function draw(){if(gl){gl.render(sc,cam)}else painter()}
 let prev=performance.now(),lastDraw=-1
 function cycle(t){
@@ -658,7 +795,7 @@ function cycle(t){
  if(cityMode){if(!document.hidden)cityTick(dt,t);requestAnimationFrame(cycle);return}
  if(mode!=='home'&&!overlay&&!document.hidden){
  elapsed+=dt
- if(mode==='walk'){let old=walking;walk(dt);if(old!==walking)dirty=true}
+ if(mode==='walk'&&!freeLens){let old=walking;walk(dt);if(old!==walking)dirty=true}
  if(mode==='shot'){phase+=dt*2.16;$('#needle').style.left='calc('+(50-50*cos(phase))+'% - 2px)'}
  if(dirty||t-lastDraw>(soft?63:mode==='home'?39:16)){
  camera();if(mode==='walk'){let p=v(0,1.93,end).project(cam),tag=$('#tag');tag.style.left=clamp(50+p.x*50,19,81)+'%';tag.style.top=clamp(50-p.y*50,28,69)+'%'}

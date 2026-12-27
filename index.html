@@ -80,5 +80,29 @@ body:not(.play) #enterCity{border-radius:40px}
 body:not(.play) h1{font-weight:750;letter-spacing:-.07em}
 .intro p{color:#fff;text-shadow:0 1px 7px #0008}
 @media(orientation:portrait){body:not(.play) #shade{background:linear-gradient(#040f1ac4,#04132852 43%,transparent 58%,#03111bfa)}}
+:root{--leaf:#c6f39a;--ink:#113229;--glass4:#071e26ca}
+body{font-family:system-ui,"Apple SD Gothic Neo",sans-serif}
+body:not(.play) #go,body:not(.play) #enterCity,body.play #auto:not(.auto){background:var(--leaf);color:var(--ink)}
+body:not(.play) .ticket.active{border-color:var(--leaf);box-shadow:inset 0 0 0 1px var(--leaf)}
+body:not(.play) .ticket.active span,.brand>svg,.play .place small{color:var(--leaf)}
+body:not(.play) .ticket{min-height:106px;justify-content:end}
+body:not(.play) .intro h1{letter-spacing:-.076em;margin-bottom:12px;line-height:1.11}
+body:not(.play) .brand{letter-spacing:.09em}
+body:not(.play) #passport,body:not(.play) .joinRoutes #national,.glass,.pill,.round{background-color:var(--glass4);border:1px solid #fffb; border-color:#ffffff45;backdrop-filter:blur(15px)}
+.play .hint{padding:7px 16px;border-radius:18px;width:max-content;max-width:45%;background:#122026b5;line-height:1.45}
+.play .place{border-radius:16px}.play #prog{background:var(--leaf)}
+.play #auto{min-height:48px;box-shadow:0 5px 28px #08151526}
+.play #sceneBtn{position:absolute;right:4%;bottom:calc(max(5%,env(safe-area-inset-bottom)) + 62px);width:45px;height:45px;pointer-events:auto}
+.optic,.scenic #ui>:is(.top,.hint,.nav,.tag,#sceneBtn,.toast),.scenic #shade{display:none!important}
+.scenic #ui .optic{display:flex!important;align-items:flex-start;gap:10px;position:absolute;inset:max(env(safe-area-inset-top),4vh) 4vw max(4vh,env(safe-area-inset-bottom));pointer-events:none}
+.optic button,.photobox a{pointer-events:auto}.optic strong{line-height:45px;text-shadow:0 1px 6px #071923}
+.optic>div{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:85px 70px 85px;align-items:center;justify-items:center;gap:8px}
+.optic .round{width:46px;height:46px}.optic b{font-size:14px;text-shadow:0 2px 7px #000;text-align:center}
+#pressShot{border-radius:50%;width:64px;height:64px;background:white;box-shadow:0 2px 12px #09213188,inset 0 0 0 3px #17303b;border:4px solid white}
+#ui .scenePreview{display:block;border-radius:10px;width:auto;max-width:100%;max-height:49dvh;object-fit:contain;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;touch-action:auto;margin:14px auto 0}
+.saveScene{display:block;padding:14px;border-radius:14px;background:var(--leaf);color:var(--ink);text-decoration:none;font-weight:700;text-align:center}
+@media(max-width:650px) and (orientation:portrait){.play #sceneBtn{bottom:calc(max(11%,env(safe-area-inset-bottom)) + 65px)}.play .hint{max-width:90%;bottom:max(2.2%,env(safe-area-inset-bottom));font-size:13px}.play .nav{bottom:max(11%,env(safe-area-inset-bottom))}.play .stick{width:106px;height:106px}.play #knob{width:46px;height:46px}body:not(.play) .ticket{min-height:88px;justify-content:center}.play .top .row{gap:4px}}
+@media(max-height:675px){body:not(.play) .ticket{min-height:68px}body:not(.play) .intro h1{margin:10px 0 5px}.play .hint{font-size:12px}.play .stick{height:98px;width:98px}}
+@media(max-height:480px){.play #sceneBtn{bottom:calc(5% + 54px)}.play .hint{padding:4px 10px;max-width:46%}body:not(.play) .intro h1{font-size:9vh}body:not(.play) .intro p{display:none}}
 </style>
 <body><div id="sky"></div><canvas id="world"></canvas><div id="shade"></div><div id="ui"></div><script>/*BUNDLE*/</script></body></html>
