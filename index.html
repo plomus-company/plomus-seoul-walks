@@ -143,5 +143,25 @@ body:not(.play) #ui>#field6{position:absolute;right:5%;top:calc(max(4.5%,env(saf
 .field6 #stats6{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.7;font-size:13px;-webkit-user-select:text;user-select:text;touch-action:auto}
 .field6:has(#stats6) #stats6{padding:9px 8px;background:#071e2266;border-radius:10px}
 .field6 #run6{scroll-margin:1rem}
+.folio8{font:500 15px/1.48 system-ui;color:#173b39;overflow-wrap:anywhere;word-break:normal}
+.folio8 .numbers8,.folio8 .other8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.folio8 .numbers8 span,.folio8 .other8 a,.folio8 details,.folio8 button{background:#e4ede5;color:#173b39;border-radius:14px;padding:10px 12px;font:650 15px/1.4 system-ui;text-decoration:none}
+.folio8 .numbers8 span{background:#123f3d;color:#fff;font-size:14px}.folio8 .numbers8 b{display:block;font-size:19px;color:#fff3d8}
+.folio8 details{margin:12px 0}.folio8 summary{cursor:pointer;padding:4px 0}
+.folio8 button{width:100%;white-space:normal;display:flex;gap:8px;justify-content:space-between;align-items:center;text-align:left;background:white;margin-top:6px}
+.folio8 label{display:flex;align-items:center;cursor:pointer;gap:9px;font-weight:750;margin-top:12px}
+.folio8 input{appearance:auto;width:21px;height:21px;flex:none;accent-color:#117968}
+.folio8 small{display:block;color:#954020;font:700 14px/1.4 system-ui;flex:none}
+.folio8 p{font:500 14px/1.55 system-ui;margin:8px 0}
+.folio8 #accept8{background:#154940;color:white;justify-content:center;min-height:46px}
+.scenic #sealNote8{display:none}
+
+.field6 .air8,.field6 .runs8{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.field6 .air8 label{flex:1;display:grid;gap:5px;font:500 14px system-ui;color:#cbe1dd}
+.field6 .air8 select,.field6 .runs8 button{border-radius:10px;padding:7px 8px;min-height:44px;font:600 14px system-ui;border:1px solid #ffffff33;background:#204945;color:#f2fffa;cursor:pointer;touch-action:manipulation}
+.field6 .runs8 button{flex:auto}
+.field6 .runs8 button[hidden]{display:none}
+.field6 .air8 select{width:100%;min-width:75px}
+.meter6{max-width:94vw}.meter6 span{overflow:hidden;text-overflow:ellipsis}.field6 .air8 select{font-size:16px}
 </style>
 <body><div id="sky"></div><canvas id="world"></canvas><div id="shade"></div><div id="ui"></div><script>/*BUNDLE*/</script></body></html>

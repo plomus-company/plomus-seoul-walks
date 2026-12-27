@@ -47,11 +47,12 @@ header:after{background:linear-gradient(110deg,#031c2bc4,transparent 85%),linear
 .labelbar{align-items:stretch;flex-direction:column;gap:16px;margin:26px 0 14px}.labelbar h2{font-size:24px}.search input{width:100%}.areas{gap:6px}.areas button{font-size:14px;padding:8px 11px;min-height:39px}
 section{grid-template-columns:1fr;gap:18px;margin-top:19px}article h2{font-size:24px}.cap{margin-top:16px}
 }
+#dirLang{margin-left:auto;margin-right:10px;color:white;border:1px solid #ffffff59;background:#16373daa;min-height:42px;padding:0 10px;font:600 15px system-ui;border-radius:24px}#dirLang option{background:#193336}html:not(:lang(ko)) article a h2{font-size:clamp(19px,2.1vw,27px)}html:not(:lang(ko)) article a{height:auto;min-height:100%;overflow-wrap:anywhere}html:lang(en) .intro h1{font-size:clamp(38px,9vw,120px)}@media(max-width:480px){#dirLang{width:80px;padding:0 3px;font-size:14px;margin-right:4px}.top .keep{padding:0 7px;font-size:13px}.top .brand{font-size:13px}.top .brand svg{width:24px}.top{gap:3px}}
 </style>
 <header>
 <div id="cover"></div>
 <div class="inner top"><div class="brand"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M6 26 16 11l6 9 4-6 9 13H6Z"/><circle cx="24" cy="9" r="2"/></svg>PLOMUS</div>
-<button class="keep" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z"/></svg>찜한 여행지 <b id="savedCount">0</b></button></div>
+<select id="dirLang" aria-label="언어 · Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option></select><button class="keep" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z"/></svg>찜한 여행지 <b id="savedCount">0</b></button></div>
 <div class="inner intro"><small>KOREA WALKS</small><h1>전국 한 바퀴</h1><p>17개 지역을 3D로 걸으며<br>마음에 드는 풍경을 사진에 담아 보세요.</p></div>
 <div class="inner heroBottom"><a class="action" id="featured" href="https://plomus-seoul-walks.just-chord-2350.chatgpt.site"><span>서울 산책 시작</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><div class="pager"><span id="credit" aria-live="polite"></span><button aria-label="이전 여행지"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button aria-label="다음 여행지"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></header>
 <main><div class="labelbar"><h2>여행지 찾기<small aria-live="polite" id="matches">17</small></h2><label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="지역 또는 명소 찾기" aria-label="지역 또는 명소 찾기"></label></div>
@@ -63,13 +64,51 @@ section{grid-template-columns:1fr;gap:18px;margin-top:19px}article h2{font-size:
 <script>
 const $=s=>document.querySelector(s),cards=[...document.querySelectorAll('article')],tabs=[...document.querySelectorAll('.areas button')],key='plomus.walks.favourites.1'
 let saved=new Set(),area=0,shown=0
-const nameOf=a=>a.querySelector('h2').textContent.replace(' 한 바퀴','')
+const translations8={"seoul": [["서울", "Seoul", "ソウル", "首尔"], ["궁궐과 도심에서 한강까지, 39개 목표에 도전하세요.", "39 goals from the palaces to the Han River", "王宮から漢江まで、39の目標に挑戦", "从宫殿走到汉江，挑战39个目标"], ["종로 · 남산 · 한강", "Jongno · Namsan · Han River", "鍾路 · 南山 · 漢江", "钟路 · 南山 · 汉江"]], "busan": [["부산", "Busan", "釜山", "釜山"], ["자갈치의 아침부터 광안리의 밤까지", "Morning markets to seaside lights", "朝市から夜の海辺へ", "从早市到海滨灯火"], ["자갈치시장 · 태종대 · 광안리해수욕장", "Jagalchi Market · Taejongdae · Gwangalli Beach", "チャガルチ市場 · 太宗台 · 広安里海水浴場", "札嘎其市场 · 太宗台 · 广安里海水浴场"]], "incheon": [["인천", "Incheon", "仁川", "仁川"], ["물길과 붉은 등불을 따라 걷는 항구 도시", "Harbor walks by canals and red lanterns", "水路と赤い灯籠の港町", "水道与红灯笼相伴的港城"], ["송도 센트럴파크 · 인천 차이나타운 · 인천대교", "Songdo Central Park · Incheon Chinatown · Incheon Bridge", "松島セントラルパーク · 仁川中華街 · 仁川大橋", "松岛中央公园 · 仁川唐人街 · 仁川大桥"]], "daegu": [["대구", "Daegu", "大邱", "大邱"], ["산사의 아침부터 시장의 불빛까지", "Temple mornings and market nights", "山寺の朝と市場の夜", "山寺晨光与夜市灯火"], ["동화사 · 수성못 · 서문시장", "Donghwasa Temple · Suseong Lake · Seomun Market", "桐華寺 · 寿城池 · 西門市場", "桐华寺 · 寿城池 · 西门市场"]], "gwangju": [["광주", "Gwangju", "光州", "光州"], ["무등산 돌기둥에서 옥상 정원까지", "Stone columns and a rooftop garden", "石の柱と屋上庭園", "石柱与屋顶花园"], ["무등산 주상절리대 · 양림동 한희원미술관 · 국립아시아문화전당", "Mudeungsan Columns · Han Hee Won Museum of Art · Asia Culture Center", "無等山柱状節理帯 · 韓熙元美術館 · 国立アジア文化殿堂", "无等山柱状节理带 · 韩熙元美术馆 · 国立亚洲文化殿堂"]], "daejeon": [["대전", "Daejeon", "大田", "大田"], ["들꽃 사이로 걷다가 갑천에 비친 별빛까지", "From wildflowers to riverside starlight", "野の花から川面の星明かりまで", "从野花到江畔星光"], ["한밭수목원 · 국립중앙과학관 · 엑스포다리", "Hanbat Arboretum · National Science Museum · Expo Bridge", "ハンバッ樹木園 · 国立中央科学館 · エキスポ橋", "韩巴树木园 · 国立中央科学馆 · 世博桥"]], "ulsan": [["울산", "Ulsan", "蔚山", "蔚山"], ["등대에 뜬 해와 대숲에 내린 별", "Sunrise at the cape, stars in the bamboo", "岬の朝日と竹林の星", "海岬朝阳与竹林星光"], ["간절곶 · 대왕암공원 · 태화강 십리대숲", "Ganjeolgot Cape · Daewangam Park · Simni Bamboo Grove", "艮絶串 · 大王岩公園 · 十里竹林", "艮绝岬 · 大王岩公园 · 十里竹林"]], "sejong": [["세종", "Sejong", "世宗", "世宗"], ["붓꽃에서 이응다리까지, 세종의 하루", "A day from the iris garden to Ieung Bridge", "アヤメとイウン橋を巡る一日", "从鸢尾花到圆形步行桥"], ["국립세종수목원 · 세종호수공원 · 금강보행교", "Sejong National Arboretum · Sejong Lake Park · Geumgang Pedestrian Bridge", "国立世宗樹木園 · 世宗湖公園 · 錦江歩行橋", "国立世宗树木园 · 世宗湖公园 · 锦江步行桥"]], "gyeonggi": [["경기", "Gyeonggi", "京畿", "京畿"], ["물안개 핀 강가에서 달빛 어린 성문까지", "River mist and moonlit gates", "川霧と月夜の城門", "江雾与月下城门"], ["양평 두물머리 · 가평 아침고요수목원 · 수원 화성 장안문", "Dumulmeori · Garden of Morning Calm · Janganmun Gate", "トゥムルモリ · アチムゴヨ樹木園 · 長安門", "两水头 · 晨静树木园 · 长安门"]], "gangwon": [["강원", "Gangwon", "江原", "江原"], ["설악의 바위 능선에서 경포의 달빛까지", "Seoraksan ridges and Gyeongpo moonlight", "雪岳の岩尾根と鏡浦の月", "雪岳山脊与镜浦月光"], ["설악산 울산바위 · 대관령 삼양라운드힐 · 경포호", "Ulsanbawi Rock · Samyang Roundhill · Gyeongpo Lake", "蔚山岩 · 三養ラウンドヒル · 鏡浦湖", "蔚山岩 · 三养牧场 · 镜浦湖"]], "chungbuk": [["충북", "Chungbuk", "忠北", "忠北"], ["세 봉우리에서 호숫가 별장까지", "Three peaks and a lakeside retreat", "三つの峰と湖畔の別荘", "三峰与湖畔别墅"], ["도담삼봉 · 법주사 · 청남대", "Dodamsambong Peaks · Beopjusa Temple · Cheongnamdae", "島潭三峰 · 法住寺 · 青南台", "岛潭三峰 · 法住寺 · 青南台"]], "chungnam": [["충남", "Chungnam", "忠南", "忠南"], ["백제의 돌탑과 서해의 붉은 노을", "Baekje stonework and west coast sunsets", "百済の石塔と西海の夕日", "百济石塔与西海落日"], ["부여 정림사지 · 태안 꽃지해수욕장 · 공주 공산성", "Jeongnimsa Temple Site · Kkotji Beach · Gongsanseong Fortress", "定林寺址 · コッチ海岸 · 公山城", "定林寺址 · 花地海滩 · 公山城"]], "jeonbuk": [["전북", "Jeonbuk", "全北", "全北"], ["단풍 비친 연못에서 한옥 골목까지", "From autumn reflections to hanok alleys", "紅葉の池から韓屋の路地へ", "从红叶倒影到韩屋小巷"], ["내장산 우화정 · 익산 미륵사지 · 전주한옥마을", "Uhwajeong Pavilion · Mireuksa Temple Site · Jeonju Hanok Village", "羽化亭 · 弥勒寺址 · 全州韓屋村", "羽化亭 · 弥勒寺址 · 全州韩屋村"]], "jeonnam": [["전남", "Jeonnam", "全南", "全南"], ["보성의 찻잎부터 여수의 불빛까지", "Tea leaves in Boseong to city lights in Yeosu", "宝城の茶葉から麗水の灯まで", "从宝城茶叶到丽水灯火"], ["보성 녹차밭 · 순천만습지 · 여수 돌산대교", "Boseong Tea Fields · Suncheon Bay Wetland · Dolsan Bridge", "宝城茶畑 · 順天湾湿地 · 突山大橋", "宝城茶园 · 顺天湾湿地 · 突山大桥"]], "gyeongbuk": [["경북", "Gyeongbuk", "慶北", "庆北"], ["호미곶의 아침 해와 신라의 별빛", "Homigot sunrise and Silla starlight", "虎尾串の日の出と新羅の星", "虎尾岬日出与新罗星光"], ["포항 호미곶등대 · 안동 하회마을 · 경주 첨성대", "Homigot Lighthouse · Hahoe Village · Cheomseongdae", "虎尾串灯台 · 河回村 · 瞻星台", "虎尾岬灯塔 · 河回村 · 瞻星台"]], "gyeongnam": [["경남", "Gyeongnam", "慶南", "庆南"], ["남해의 바닷바람에서 남강의 달빛까지", "Sea breezes and river moonlight", "潮風と南江の月", "海风与南江月色"], ["거제 바람의 언덕 · 통영 강구안 · 진주성", "Windy Hill · Gangguan Harbor · Jinjuseong Fortress", "風の丘 · 江口岸 · 晋州城", "风之丘 · 江口岸 · 晋州城"]], "jeju": [["제주", "Jeju", "済州", "济州"], ["일출봉의 첫 햇살부터 우도의 등불까지", "First light at Seongsan to the beacon of Udo", "城山の朝日から牛島の灯まで", "从城山晨曦到牛岛灯火"], ["성산일출봉 · 정방폭포 · 우도등대", "Seongsan Ilchulbong · Jeongbang Falls · Udo Lighthouse", "城山日出峰 · 正房瀑布 · 牛島灯台", "城山日出峰 · 正房瀑布 · 牛岛灯塔"]]}
+const locale8=['ko','en','ja','zh-Hans'],pref8='plomus:walks:locale'
+let idx8=0
+try{idx8=Math.max(0,locale8.indexOf(localStorage.getItem(pref8)||(/^zh/.test(navigator.language)?'zh-Hans':navigator.language.split('-')[0])))}catch{}
+const tr8=(...r)=>r[idx8],lang8=$('#dirLang')
+lang8.value=locale8[idx8]
+lang8.onchange=()=>{try{localStorage.setItem(pref8,lang8.value)}catch{}idx8=lang8.selectedIndex;set8();feature(shown);filter()}
+const zone8=tabs.map(t=>t.textContent)
+for(const a of cards){
+ a.dataset.key=a.querySelector('h2').textContent.replace(' 한 바퀴','')
+ a.dataset.slug=a.querySelector('a').hostname.split('-')[1]
+}
+function set8(){
+ const zones=tr8(zone8,['All','Capital','Gangwon & Jeju','Chungcheong','Honam','Yeongnam','Saved'],['すべて','首都圏','江原・済州','忠清','湖南','嶺南','お気に入り'],['全部','首都圈','江原和济州','忠清','湖南','岭南','收藏'])
+ const text=(e,v)=>{const t=Array.from(e.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=v}
+ document.documentElement.lang=locale8[idx8]
+ $('h1').textContent=tr8('전국 한 바퀴','Korea Walks','韓国さんぽ','漫步韩国')
+ document.title=$('h1').textContent+' · PLOMUS'
+ $('.intro p').innerHTML=tr8('17개 지역을 3D로 걸으며<br>마음에 드는 풍경을 사진에 담아 보세요.','Walk through 17 regions in 3D.<br>Frame your favorite views.','韓国の17地域を3Dで歩いて、<br>お気に入りの風景を写真に残そう。','在 3D 世界探索韩国 17 个地区，<br>拍下最喜欢的风景。')
+ text($('.keep'),tr8('찜한 여행지 ','Saved ','お気に入り ','收藏 '))
+ text($('.labelbar h2'),tr8('여행지 찾기','Explore','旅先を探す','寻找目的地'))
+ $('input').placeholder=tr8('지역 또는 명소 찾기','Find a place','地域・名所で検索','搜索地区或景点')
+ $('input').setAttribute('aria-label',$('input').placeholder)
+ $('.areas').setAttribute('aria-label',tr8('권역 선택','Regions','エリア','区域'))
+ tabs.forEach((t,j)=>text(t,zones[j]))
+ for(const a of cards){
+  const [names,slogan,stops]=translations8[a.dataset.slug],name=names[idx8],title=a.querySelector('h2')
+  a.querySelector('.cap span').textContent=zones[zone8.indexOf(a.querySelector('a').dataset.r)]
+  title.textContent=name+tr8(' 한 바퀴',' Walks','散歩','漫游')
+  title.nextElementSibling.textContent=slogan[idx8]
+  a.querySelector('p').textContent=stops[idx8]
+  a.querySelector('button').setAttribute('aria-label',name+tr8(' 찜하기',' · Save','を保存',' · 收藏'))
+ }
+ $('#empty p').textContent=tr8('조건에 맞는 여행지가 없어요.','No matches.','該当する地域はありません。','未找到匹配项。')
+ $('#empty button').textContent=tr8('전체 여행지 보기','Show all','すべて表示','显示所有地区')
+ $('footer').textContent=tr8('찜한 여행지는 여기에, 사진은 각 지역에 저장됩니다. 전국 여행 여권에서 도장과 촬영 여부만 골라서 가져갈 수 있습니다. 표지는 AI 이미지이며 게임 속 풍경과 이동 경로는 실제와 다릅니다.','Favorites stay here. Photos stay on regional sites. Carry checkmarks using the Korea passport. Covers are AI art. Routes are fictional.','お気に入りはここに、写真は各地域に保存。全国旅行パスポートでは達成記録だけを移せます。表紙はAI画像で、コースは架空です。','收藏保存在本页，照片保存在各地区。全国旅行护照可携带完成标记。封面为 AI 图片，路线为虚构。')
+}
+set8()
+const nameOf=a=>a.dataset.key
 try{saved=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(k=>cards.some(a=>nameOf(a)===k)))}catch{}
 const clean=s=>s.toLowerCase().replace(/[\s·]/g,'')
 function filter(){
  let total=0
  for(const a of cards){
-  const on=saved.has(nameOf(a)),inside=!area||(area===tabs.length-1?on:a.querySelector('a').dataset.r===tabs[area].textContent)
+  const on=saved.has(nameOf(a)),inside=!area||(area===tabs.length-1?on:a.querySelector('a').dataset.r===zone8[area])
   a.hidden=!inside||!clean(a.textContent).includes(clean($('input').value));if(!a.hidden)total++
   a.querySelector('button').setAttribute('aria-pressed',on)
  }
@@ -89,8 +128,8 @@ $('.keep').onclick=()=>{area=area===tabs.length-1?0:tabs.length-1;$('input').val
 $('#empty button').onclick=()=>{area=0;$('input').value='';filter()}
 function feature(i){
  shown=(i+cards.length)%cards.length
- const a=cards[shown].querySelector('a'),name=nameOf(cards[shown])
- $('#featured').href=a.href;$('#featured span').textContent=name+' 산책 시작'
+ const a=cards[shown].querySelector('a'),name=translations8[cards[shown].dataset.slug][0][idx8]
+ $('#featured').href=a.href;$('#featured span').textContent=tr8(name+' 산책 시작','Explore '+name,name+'を歩く','探索'+name)
  $('#cover').style.backgroundImage=shown?a.style.getPropertyValue('--view'):'url(../scenery-0.webp)'
  $('#credit').textContent=name+'　'+String(shown+1).padStart(2,'0')+' / '+cards.length
 }

@@ -35,3 +35,5 @@ for file,photo in json.loads(P('assets/field.json').read_text()).items():
  assert file in ['field-%d.jpg'%i for i in range(12)]
  (target/file).write_bytes(base64.b64decode(photo,validate=True))
 shutil.copyfile('assets/credits.txt',target/'credits.txt')
+
+(target/'view9.jpg').write_bytes(base64.b64decode(P('assets/view9.b64').read_text().strip(),validate=True))
