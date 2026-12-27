@@ -936,7 +936,7 @@ function bench6(course,runs=1){
    const stable=valid.filter(a=>!a.sparse).sort((a,b)=>a.fps-b.fps)
    const complete=stable.length===runs&&whole.continuous
    const r=stable[Math.floor(stable.length/2)]||valid[0]
-   report8={meter:'KW-M1',webPatch:'W6',attemptId,startedAtMs:wallStart,capturedAtMs:Date.now(),whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
+   report8={meter:'KW-M1',webPatch:'W7',automatedBrowser:navigator.webdriver===true,attemptId,startedAtMs:wallStart,capturedAtMs:Date.now(),whole,build:'KW3.0-RC2',rendererBuild:'KW2.5-RC3',navigation:'3.0-RC1',requestedRuns:runs,measurement:'render-loop',deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other',pixelRatio:devicePixelRatio,view:'first-person',steady:steadyPOV,startup:loadSummaryM1(),validRuns:stable.length,complete,atLeast30:complete&&whole.fps>=30&&valid.every(a=>a.fps>=30),atLeast60:complete&&whole.fps>=60&&valid.every(a=>a.fps>=60),region:'seoul',course,place:field6[course].name,engine:gl?'WebGL2':'CPU',size,window:[innerWidth,innerHeight],quality,climate:[...climate8],durationMs,history,
     minFps:complete?stable[0].fps:null,slowFrames:valid.reduce((n,r)=>n+r.over50ms,0),
     endToStartFpsRatio:complete&&runs>=6?valid.slice(-3).reduce((n,r)=>n+r.fps,0)/valid.slice(0,3).reduce((n,r)=>n+r.fps,0):null,
     platform:/iPhone|iPad/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':/Macintosh/.test(navigator.userAgent)?'Mac':/Linux/.test(navigator.userAgent)?'Linux':'Other',
@@ -1192,6 +1192,12 @@ function sampleBudget(now,ms,idle=false){
  const dt=now-budget.last;budget.last=now
  if(running6||budget.mode||dt<=0||document.hidden)return
  if(!Number.isFinite(dt)||dt>260&&ms<42){budget.slow=budget.fast=0;return}
+ // Auto quality only. Recover the normal CPU cadence after 24 short
+ // draws at the lowest resolution. Eco mode retains its lower cap.
+ if(!gl&&budget.tier===0){
+  const n=budget.frameMarginW7||0
+  budget.frameMarginW7=ms>=24?0:ms<=18?Math.min(24,n+1):n===24?n:0
+ }else budget.frameMarginW7=0
  if(budget.cool>0){budget.cool--;return}
  budget.cost=budget.cost*.84+ms*.16
  const high=budget.cost>(gl?20:25)||(dt<260&&dt>(gl?36:43)&&(gl||ms>18)),low=budget.cost<(gl?11:14)&&dt<(gl?23:30)
@@ -1690,7 +1696,7 @@ function atmosphere24(world){
  return world.userData.motion24??={rain:{value:0},time:{value:0},wind:{value:0},sky:{value:new T.Color()},sun:{value:new T.Vector3()},tint:{value:new T.Color()}}
 }
 function refresh24(world){
- leaves24(world,climate8[0])
+ leaves24(world,climate8[0],climate8[1]===3)
  const a=world.userData.air8,m=atmosphere24(world)
  const calm=capital6?steadyPOV:steady22
  m.time.value=calm||typeof performance==='undefined'?0:performance.now()*.001
@@ -1772,22 +1778,30 @@ function waves24(mesh){
  }
 }
 // Recolour each shared canopy tile once on season change. Never recolour lamp halos.
-function leaves24(world,season){
+function leaves24(world,season,snowW7=false){
  const bank=world.userData.canopies
- if(!bank||world.userData.leaves24===season)return
- world.userData.leaves24=season
+ const keyW7=season+(snowW7?5:0)
+ if(!bank||world.userData.leaves24===keyW7)return
+ world.userData.leaves24=keyW7
    const tint=season===1?[1.4,1.06,1.18]:season===2?[.68,1.09,.57]:season===3?[1.57,.74,.27]:[1.01,1.12,1.18]
  for(const [key,mat] of bank){
   if(key>=15)continue
   const tex=mat.map,buf=tex.image.data
-  if(!season&&!tex.userData.original24)continue
+  if(!keyW7&&!tex.userData.original24)continue
   const ref=tex.userData.original24??=buf.slice()
-  if(!season){buf.set(ref);delete tex.userData.original24}
+  if(!keyW7){buf.set(ref);delete tex.userData.original24}
   else for(let j=0;j<ref.length;j+=4){
    if(!ref[j+3])continue
    const v=ref[j]*.27+ref[j+1]*.63+ref[j+2]*.1
-   const mask=season===1?Math.min(1,v/155):season===4?.86:.78
-   for(let k=0;k<3;k++)buf[j+k]=Math.min(255,ref[j+k]*(1-mask)+mask*(tint[k]*v+(season===4?.34*v:0)))
+   const mask=!season?0:season===1?Math.min(1,v/155):season===4?.86:.78
+   // DataTexture bottom-left orientation. Snow catches on upper leaf
+   // outlines, leaving sheltered needles and branch gaps untouched.
+   const upW7=j+tex.image.width*4
+   const capW7=snowW7&&(upW7>=ref.length||!ref[upW7+3]||!ref[upW7+tex.image.width*4+3])?.32+.52*Math.min(1,v/168):0
+   for(let k=0;k<3;k++){
+    const colW7=ref[j+k]*(1-mask)+mask*(tint[k]*v+(season===4?.34*v:0))
+    buf[j+k]=Math.min(255,colW7*(1-capW7)+capW7*(202+11*k)*(night?.52:1))
+   }
   }
   tex.needsUpdate=true
  }
@@ -1849,17 +1863,27 @@ function air8(world,camera){
   if(cycle){sun.color.copy(cycle.sun);fog.color.copy(cycle.fog);hemi.color.copy(cycle.sky)}
   else if(light){sun.color.set([0,0xffefd0,0xffa061,0x95baff][light]);fog.color.set([0,0xd4ebec,0xfdb08c,0x273855][light]);hemi.color.set([0,0xf7fcff,0xffd6ae,0x829ee7][light])}
   if(season)hemi.color.lerp(new T.Color([0,0xffcfe0,0xc2ffd9,0xffae68,0xb9dfff][season]),.36)
-  if(skyMode)fog.color.lerp(new T.Color(light===3?0x283042:0xaac1c9),.44)
+  if(skyMode){
+   // Keep fog dark at night, including the last stretch of the day cycle.
+   const veilW7=new T.Color(skyMode===3?0xcddce6:skyMode===2?0x819bad:0xb4c8cc)
+   const shadeW7=cycle?Math.max(0,Math.min(1,(1.53-cycle.base)/.74)):light===3||(!light&&night)?1:0
+   veilW7.lerp(new T.Color(0x1d2a40),shadeW7)
+   fog.color.lerp(veilW7,skyMode===1?.55:.43)
+  }
   sun.intensity=(cycle?.power??[a.power,2.45,1.96,.91][light])*[1,.65,.42,.66][skyMode]
   hemi.intensity=cycle?.base??[a.base,1.85,1.58,.76][light]
   // Limit expensive shadow-map redraws while colours change continuously.
-  const phase=cycle?Math.floor(progress/20):-1
+  const phase=cycle?Math.floor(progress/20):-1-light
   if(a.shadowPhase!==phase){
    a.sunOrigin??=sun.position.clone()
    sun.position.copy(a.sunOrigin)
    if(cycle){
     const theta=(phase/6-.5)*1.8
     sun.position.set(Math.sin(theta)*34,21+23*Math.cos(theta*1.4),a.sunOrigin.z)
+   }else if(light){
+    // Presets share the path's existing shadow volume. Avoid regenerating
+    // shadow maps between frames until the selected light changes.
+    sun.position.set([0,-35,36,-17][light],[0,26,19,45][light],a.sunOrigin.z)
    }
    a.shadowPhase=phase
    if(gl)gl.shadowMap.needsUpdate=true
@@ -1897,21 +1921,25 @@ function fieldMeterW6(){
  if(typeof location==='undefined'||!location.pathname?.includes('/lab25/')||
     !new URLSearchParams(location.search).has('playcheck'))return null
  let first,prev,startWall,job,all=0,moved=0,maxGap=0,seconds=-1,priorMove=false,finish=false
- let button,source,report
+ let button,source,report,lockW7
  const intervals=Array.from({length:180},()=>({frames:0,movingMs:0,manualMs:0,manualFrames:0,slow:0}))
  function stop(reason){
   if(finish||first==null)return
-  finish=true;clearInterval(job)
+  finish=true;recordWalkW6.active=false;clearInterval(job)
+  lockW7?.release().catch(()=>{})
   const durationMs=performance.now()-first,wallMs=Date.now()-startWall
+  maxGap=Math.max(maxGap,first+durationMs-prev)
   const complete=reason==='elapsed'&&durationMs>=1800000&&Math.abs(durationMs-wallMs)<2000
   const segments=intervals.slice(0,Math.min(180,Math.floor(durationMs/10000)+1))
   const manualMs=segments.reduce((a,s)=>a+s.manualMs,0),manualFrames=segments.reduce((a,s)=>a+s.manualFrames,0)
   const manualFps=manualMs>0?manualFrames*1000/manualMs:null
-  report={measurement:'actual-walk',webPatch:'W6',...source,complete,reason,durationMs,wallMs,
+  report={measurement:'actual-walk',webPatch:'W7',...source,complete,reason,durationMs,wallMs,
+     startedAtMs:startWall,capturedAtMs:startWall+wallMs,platform:/iPhone/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':'other',
+     startup:typeof loadSummaryM1==='function'?loadSummaryM1():null,
      draws:all,movingMs:moved,maxDrawGapMs:maxGap,manualMs,manualFrames,manualFps,segments,
      automatedBrowser:navigator.webdriver===true,deviceClaim:/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)&&/Mobile/.test(navigator.userAgent)?'Android phone':'other'}
   let saved=false
-  try{sessionStorage.setItem('kw6.play.last',JSON.stringify(report));saved=true}catch{}
+  try{sessionStorage.setItem('kw7.play.last',JSON.stringify(report));saved=true}catch{}
   if(!button)return
   button.textContent=(complete?'30분 종료':'측정 종료')+' · 결과 보기'
   button.onclick=()=>{
@@ -1921,7 +1949,7 @@ function fieldMeterW6(){
     const save=document.createElement('button'),close=document.createElement('button')
     save.textContent='측정 JSON 저장';close.textContent='닫기'
     for(const b of [save,close]){b.style.cssText='margin-top:14px;padding:12px 16px;background:#164640;color:white;border-radius:10px;font:600 16px system-ui';box.appendChild(b)}
-    save.onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));a.href=u;a.download='Walks-W6-play.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+    save.onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));a.href=u;a.download='Walks-W7-play.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
     close.onclick=()=>box.close();box.onclose=()=>box.remove();document.body.appendChild(box);box.showModal()
   }
  }
@@ -1933,7 +1961,8 @@ function fieldMeterW6(){
   if(ms>=1800000)return stop('elapsed')
   const n=Math.floor(ms/1000)
   if(n!==seconds){
-    seconds=n;button.textContent='● '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+' · 종료'
+    const edge=capital6?typeof pz==='number'&&(pz<=end+3||pz>=end+span+1):typeof z==='number'&&(z<=16||z>=58)
+    seconds=n;button.textContent=(edge?'방향 전환 · ':'● ')+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+' · 종료'
   }
  }
  return function(){
@@ -1941,7 +1970,11 @@ function fieldMeterW6(){
   const now=performance.now(),movingNow=capital6?walking:moving,manual=movingNow&&!(capital6?auto:go)
   if(first==null){
    first=prev=now;startWall=Date.now()
-   source={region:capital6?'seoul':D.slug,course:capital6?idx:i,engine:gl?'WebGL2':'CPU',width:cv.width,height:cv.height,tier:budget.tier,settingsChanged:false}
+   recordWalkW6.active=true
+   if(navigator.wakeLock?.request)try{
+     navigator.wakeLock.request('screen').then(l=>{if(finish)l.release().catch(()=>{});else lockW7=l}).catch(()=>{})
+   }catch{}
+   source={attemptId:startWall+'-'+(Math.random().toString(36).slice(2,14)||'0'),region:capital6?'seoul':D.slug,course:capital6?idx:i,engine:gl?'WebGL2':'CPU',width:cv.width,height:cv.height,tier:budget.tier,settingsChanged:false}
    button=document.createElement('button');button.type='button'
    button.style.cssText='position:fixed;z-index:9999;right:8px;top:calc(42% + env(safe-area-inset-top,0px));padding:9px 12px;min-height:44px;border-radius:22px;background:#133d38ed;color:white;font:600 14px system-ui;touch-action:manipulation'
    button.onclick=()=>stop('user')
@@ -1950,10 +1983,12 @@ function fieldMeterW6(){
    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('hidden')})
    window.addEventListener('blur',()=>stop('blur'),{once:true})
    window.addEventListener('resize',()=>stop('resize'),{once:true})
-   job=setInterval(monitor,300);monitor()
+   document.addEventListener('freeze',()=>stop('freeze'),{once:true})
+   job=setInterval(monitor,200);monitor()
   }
   if(finish)return
   if((capital6?idx:i)!==source.course)return stop('course')
+  if(cv.width!==source.width||cv.height!==source.height||budget.tier!==source.tier)source.settingsChanged=true
   const age=now-first,dt=now-prev
   if(age>=1800000)return stop('elapsed')
   const s=intervals[Math.floor(age/10000)]
@@ -1968,12 +2003,57 @@ function fieldMeterW6(){
 }
 const recordWalkW6=fieldMeterW6()
 
+// KW-W7. Recolour exposed vertices on weather transitions only. The
+// software renderer and WebGL use the same data after static mesh grouping.
+// Keep dry colours immutable; returning to clear sky is bit-exact.
+function groundWeatherW7(world){
+ const state=climate8[1]===3?3:climate8[1]===2&&!gl?2:0
+ if((world.userData.coatW7||0)===state)return
+ world.userData.coatW7=state
+ for(const o of world.children){
+  const f=o.userData.surface
+  if(!(f===1||f===2||f===3||f===10||f===12||f===15||f===18)||o.userData.terrain6!==undefined)continue
+  const {color:c,position:p,normal:n}=o.geometry.attributes
+  if(!c||!p||!n)continue
+  if(!state){
+   if(o.userData.dryW7){c.array.set(o.userData.dryW7);delete o.userData.dryW7;c.needsUpdate=true}
+   continue
+  }
+  const original=o.userData.dryW7??=c.array.slice()
+  const path=f===2||f===10||f===12,roof=f===18
+  for(let i=0,j=0;i<p.count;i++,j+=3){
+   const x=p.getX(i),z=p.getZ(i),height=p.getY(i)
+   const rise=Math.abs(n.getY(i))
+   const r=original[j],g=original[j+1],b=original[j+2]
+   const drift=.5+.27*Math.sin(1.13*x+.59*z)+.23*Math.cos(.67*x-.88*z+.6*height)
+   if(state===2){
+    // WebGL already has a rain shader. Only tint wet porous ground on CPU.
+    const wet=(.13+.21*drift)*rise
+    c.setXYZ(i,r*(1-wet),g*(1-.85*wet),b*(1-.62*wet))
+   }else{
+    // Less cover on a worn centreline, more in sheltered tile troughs.
+    // The software renderer samples the first vertex of each paving
+    // quad. Use its centre instead of favouring the left side of a pier.
+    const byQuad=!gl&&path
+    const sampleX=byQuad?(capital6?x+.498:(x+p.getX((i&~3)+2))*.5):x
+    const sampleZ=byQuad&&!capital6?(z+p.getZ((i&~3)+2))*.5:z
+    const cross=path?Math.min(1,Math.abs(capital6?sampleX/4.5:(sampleX-curve(sampleZ))/3.4)):1
+    const slope=Math.max(0,Math.min(1,(rise-.31)*1.63))
+    const weight=slope*(.38+.48*drift)*(path?.25+.75*cross*cross:roof?.86:1)
+    const shade=(.37+.43*Math.min(1,.68*(r+g+b)))*(night?.55:1)
+    c.setXYZ(i,r+(.85*shade-r)*weight,g+(.94*shade-g)*weight,b+(shade-b)*weight)
+   }
+  }
+  c.needsUpdate=true
+ }
+}
 function drawWithBudget(world,camera,drawScene){
  if(lost8)return
  if(budget.rescale){budget.rescale=false;resize()}
  const start=typeof performance==='undefined'?0:performance.now()
  if(world===sc){air8(world,camera);refresh24(world)}
  prepareSurfaces(world,camera)
+ if(world===sc)groundWeatherW7(world)
  if(gl&&world===sc){
   camera.updateMatrixWorld()
   const stamp=world.userData.view22??={view:new T.Matrix4(),projection:new T.Matrix4()}
@@ -2548,7 +2628,14 @@ function eaves(x,y,z,w,d,h){
   grid3(seg,4,(j,k)=>{
    const t=j/seg,q=k/4,dx=lerp3(edge[s][0],edge[s+1][0],t),dz=lerp3(edge[s][1],edge[s+1][1],t)
    const tip=Math.pow(Math.abs(dx*dz),4)*h*.168
-   return [x+dx*w*(.5-.305*q),y+tip*(1-q)+h*Math.pow(q,1.52),z+dz*d*.5*(1-q),j%2?0x35404a:0x475462]
+   // KW-W7. Raise convex cover tiles and tuck the water channels
+   // between them. Maintain the exact ridge and shared hip coordinates.
+   const ridgeW7=j%2===0,innerW7=j>0&&j<seg
+   const liftW7=innerW7?(ridgeW7?.060:-.010)*(1-q*q)*(s%2?1:1-q):0
+   const patinaW7=.95+.052*Math.sin(j*2.71+x*.12+z*.61)+.035*Math.cos(2.1*k-j*.7)
+   const bandW7=k===0?.79:k===3?.89:1
+   return [x+dx*w*(.5-.305*q),y+tip*(1-q)+h*Math.pow(q,1.52)+liftW7,z+dz*d*.5*(1-q),
+    ridgeW7?0x52616c:0x2c3944,patinaW7*bandW7]
   },false,18).castShadow=true
   for(let j=0;j<seg;j++){
    const t=j/seg,dx=lerp3(edge[s][0],edge[s+1][0],t),dz=lerp3(edge[s][1],edge[s+1][1],t)
@@ -2978,6 +3065,173 @@ function resize(force=false){
  dirty=true
 }
 window.addEventListener('resize',resize);resize()
+// One original trail visitor. Rigid garment sections share one indexed buffer.
+// The lane uses the same path coordinates as the player. No new frame loop.
+function visitorW7(clock,allow,course){
+ let guide=sc.userData.visitorW7
+ if(!allow){
+  if(guide){guide.root.visible=false;guide.last=clock}
+  return
+ }
+ if(!guide)guide=sc.userData.visitorW7=makeVisitorW7(course)
+ if(guide.last!=null&&clock<guide.last)guide.replay()
+ guide.update(clock)
+}
+function makeVisitorW7(course){
+ const root=new T.Group(),positions=[],rgb=[],faces=[],parts=[],tint=new T.Color()
+ const start=capital6?end+span-8.8:47.25,finish=capital6?end+2.4:15.5
+ const track=(course%2?-1:1)*(capital6?-3.15:2.69)
+ const centre=z=>track+(capital6?0:curve(z))
+ // Interpolate on the paving mesh rather than floating over convex grades.
+ function floor(z){
+  if(capital6)return .0165
+  const step=waterway?.34:.74,a=10.5+step*Math.floor((z-10.5)/step)
+  return heightAt(a)+(heightAt(a+step)-heightAt(a))*(z-a)/step
+ }
+ const {sin,cos,atan2,sqrt,max,min,PI}=Math
+ const id=(course+(capital6?2:D.slug.charCodeAt(0)+D.slug.length))%4
+ const jacket=[0xa85032,0x1f666a,0xb28446,0x47658a][id],cloth=0x363846
+ const trim=0xf8dfae,shoe=0x362e2c,strap=0x272d33,hair=0x31291f
+ const bag=[0x345654,0xc28242,0x415366,0x793736][id],skin=[0xb77952,0xcb9162,0xa67756,0xe0ab82][id]
+ // Profiles use wrist/hip-local coordinates, ordered from bottom to top.
+ function joint(){const j={begin:positions.length,end:positions.length};parts.push(j);return j}
+ function sew(j,color,levels,ox=0,oz=0,n=8){
+  tint.set(color)
+  const off=positions.length/3
+  for(let r=0;r<levels.length;r++){
+   const [y,w,d,z=0,shade=1]=levels[r]
+   for(let k=0;k<n;k++){
+    const a=2*PI*k/n,x=cos(a),s=sin(a)
+    positions.push(ox+x*w,y,oz+z+s*d)
+    rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
+    if(r){
+     const i=off+r*n+k,b=off+r*n+(k+1)%n
+     faces.push(i-n,i,b-n,b-n,i,b)
+    }
+   }
+  }
+  const top=off+n*(levels.length-1)
+  for(let k=1;k<n-1;k++)faces.push(off,off+k,off+k+1,top,top+k+1,top+k)
+  j.end=positions.length
+ }
+ const body=joint()
+ sew(body,cloth,[[-.065,.146,.109],[.073,.155,.104]])
+ sew(body,jacket,[[.002,.171,.133,0,.58],[.055,.182,.136],[.20,.15,.106],[.38,.18,.12,-.012],[.485,.205,.102,-.018],[.543,.097,.078,-.019]],0,0,10)
+ sew(body,skin,[[.508,.065,.066],[.608,.064,.065]],0,-.03)
+ sew(body,jacket,[[.4,.121,.091],[.485,.148,.118],[.548,.101,.09]],0,.055)
+ sew(body,bag,[[.073,.097,.052,0,.59],[.105,.149,.087],[.36,.157,.095],[.428,.119,.075],[.444,.082,.051]],0,.172,10)
+ sew(body,strap,[[.108,.125,.022],[.219,.126,.024]],0,.246)
+ sew(body,bag,[[.119,.112,.024],[.209,.112,.024]],0,.249)
+ sew(body,trim,[[.268,.048,.012],[.294,.048,.012]],0,.267,6)
+ for(const side of [-1,1]){
+  sew(body,strap,[[.106,.019,.03],[.365,.018,.035],[.454,.021,.089,-.123],[.519,.018,.08,-.199]],side*.104,.17,6)
+  sew(body,trim,[[.314,.012,.019],[.344,.013,.019]],side*.104,.201,5)
+ }
+ sew(body,0x7ea3a7,[[.123,.035,.036],[.267,.034,.036],[.287,.021,.022]],.161,.149)
+ sew(body,strap,[[.281,.022,.022],[.3,.022,.022]],.161,.149)
+ const head=joint()
+ sew(head,skin,[[-.105,.053,.055,-.03],[-.046,.078,.094],[.044,.084,.099],[.088,.064,.077]],0,0,10)
+ sew(head,hair,[[-.07,.074,.054,.05],[.023,.089,.095,.012],[.09,.081,.084]],0,0,10)
+ for(let s of [-1,1])sew(head,skin,[[-.042,.009,.011],[.003,.012,.016]],s*.082,.002,5)
+ sew(head,trim,[[.019,.155,.162,-.012, .74],[.044,.107,.114],[.102,.095,.103],[.122,.065,.072]],0,0,12)
+ sew(head,bag,[[.048,.112,.117],[.067,.107,.114]],0,0,12)
+ const legs=[]
+ for(let sign of [-1,1]){
+  const thigh=joint()
+  sew(thigh,cloth,[[-.451,.054,.059],[-.394,.069,.075],[-.134,.085,.092],[.018,.083,.096]],0,0,7)
+  const calf=joint()
+  sew(calf,cloth,[[-.422,.046,.054],[-.29,.052,.061],[-.146,.064,.078,.014],[-.024,.065,.064],[.028,.058,.058]],0,0,7)
+  sew(calf,0x565967,[[-.409,.052,.06],[-.374,.053,.065]],0,0,7)
+  const boot=joint()
+  sew(boot,shoe,[[-.071,.061,.139,-.057],[-.04,.066,.14,-.057],[.005,.056,.118,-.038],[.038,.05,.066]],0,0,8)
+  sew(boot,0xb18d67,[[-.073,.064,.141,-.057],[-.055,.067,.142,-.057]])
+  const arm=joint()
+  sew(arm,jacket,[[-.316,.047,.052],[-.243,.056,.054],[-.068,.07,.073],[.016,.055,.058],[.038,.037,.041]],0,0,7)
+  const fore=joint()
+  sew(fore,jacket,[[-.247,.042,.045],[-.133,.055,.058],[-.018,.054,.056],[.026,.049,.05]],0,0,7)
+  sew(fore,strap,[[-.254,.044,.047],[-.231,.044,.045]],0,0,6)
+  sew(fore,skin,[[-.365,.021,.036],[-.318,.034,.051],[-.245,.029,.039]],0,0,6)
+  legs.push({sign,thigh,calf,boot,arm,fore})
+ }
+ const geo=new T.BufferGeometry(),rest=new Float32Array(positions)
+ const pos=new T.BufferAttribute(rest.slice(),3).setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('position',pos);geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setIndex(faces);geo.computeVertexNormals()
+ const normal=geo.attributes.normal.setUsage(T.DynamicDrawUsage),unit=normal.array.slice()
+ geo.boundingSphere=new T.Sphere(new T.Vector3(0,.91,0),1.22)
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}))
+ mesh.receiveShadow=true;root.add(mesh)
+ // Contact occlusion is independent of the scene's cached sun shadow.
+ if(gl){
+  const p=[0,.013,0],c=[.012,.008,.006,.42],ix=[]
+  for(let k=0;k<12;k++){
+   const a=k*PI/6;p.push(.35*cos(a),.013,.53*sin(a));c.push(.012,.008,.006,0)
+   ix.push(0,1+(k+1)%12,k+1)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4));g.setIndex(ix)
+  const shadow=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}))
+  root.add(shadow)
+ }
+ sc.add(root)
+ function put(j,x,y,z,pitch,yaw=0){
+  const a=cos(pitch),b=sin(pitch),c=cos(yaw),d=sin(yaw),p=pos.array,n=normal.array
+  for(let k=j.begin;k<j.end;k+=3){
+   const r=rest[k],s=rest[k+1],t=rest[k+2],q=s*b+t*a
+   p[k]=x+r*c+q*d;p[k+1]=y+s*a-t*b;p[k+2]=z+q*c-r*d
+   const u=unit[k],v=unit[k+1],w=unit[k+2],h=v*b+w*a
+   n[k]=u*c+h*d;n[k+1]=v*a-w*b;n[k+2]=h*c-u*d
+  }
+ }
+ let distance=0,previous=-1
+ const steep=!capital6&&site.model==='crater'
+ const limit=start-finish,stride=steep?.89:1.29
+ const state={root,last:null,replay(){distance=0;previous=-1;state.last=null},update(t){
+  const dt=state.last==null?0:min(.16,max(0,t-state.last))
+  state.last=t
+  distance=min(limit,distance+dt*(steep?.84:1.14+id*.045)*min(1,.08+1.5*(limit-distance)))
+  const z=start-distance,x=centre(z),y=floor(z)
+  root.visible=Math.hypot(cam.position.x-x,cam.position.z-z)>1.12&&Math.abs(cam.position.z-z)<23
+  if(!root.visible||distance===previous)return
+  previous=distance
+  const yaw=atan2(centre(z+.15)-centre(z-.15),.3),ax=cos(yaw),az=sin(yaw)
+  root.position.set(x,y,z);root.rotation.y=yaw
+  if(root.children[1])root.children[1].rotation.x=-Math.atan((floor(z+.29)-floor(z-.29))*ax/.58)
+  const phase=distance/stride,pace=min(1,(limit-distance)*1.8),sway=.023*sin(2*PI*phase)*pace
+  let pelvis=.93-.035*pace*(.5+.5*cos(4*PI*phase))
+  for(const leg of legs){
+   // Lock the sole in world space through heel strike. Swing follows a
+   // smooth stop-to-stop arc, with extra clearance through mid-swing.
+   const f=(phase+(leg.sign<0?.5:0))%1,u=max(0,(f-.56)/.44)
+   const reach=(.28-f+u*u*(3-2*u))*stride*pace
+   const lift=(.093*sin(PI*u)**2+.031*sin(PI*u))*pace,footZ=z-reach,dx=centre(footZ)-x
+   // Offset downhill and uphill feet independently, including the rotated sole.
+   const anchorZ=footZ-leg.sign*.091*az
+   const heel=floor(anchorZ+.084*ax),toe=floor(anchorZ-.198*ax)
+   const bank=Math.atan((toe-heel)/.282)
+   const ankle=max(floor(anchorZ),heel+(toe-heel)*(.084/.282))-y+.073/cos(bank)+lift
+   leg.x=leg.sign*.091+dx*ax+reach*az;leg.z=dx*az-reach*ax;leg.y=ankle
+   leg.tilt=bank-.145*sin(2*PI*u)*pace
+   pelvis=min(pelvis,ankle+sqrt(max(.1,.862**2-leg.z**2)))
+  }
+  const twist=.105*cos(2*PI*(phase-.03))*pace
+  put(body,sway,pelvis,0,-.071,twist)
+  put(head,sway,pelvis+.664,-.075,-.018,.16*sin(distance*.91)-Math.sign(track)*.19)
+  for(const l of legs){
+   const s=l.sign,h=pelvis-l.y,angle=atan2(-l.z,h)+Math.acos(min(1,Math.hypot(l.z,h)/.87))
+   const ky=pelvis-.435*cos(angle),kz=-.435*sin(angle)
+   put(l.thigh,s*.091+sway,pelvis,0,angle)
+   put(l.calf,l.x,ky,kz,atan2(kz-l.z,ky-l.y))
+   put(l.boot,l.x,l.y,l.z,l.tilt,-s*.064)
+   const armAngle=-s*.364*cos(2*PI*(phase-.026))*pace-.13
+   const shoulder=s*.207+sway,top=pelvis+.465,back=-.048-s*.204*twist
+   put(l.arm,shoulder,top,back,armAngle)
+   put(l.fore,shoulder,top-.296*cos(armAngle),back-.296*sin(armAngle),armAngle+.36)
+  }
+  pos.needsUpdate=normal.needsUpdate=true
+ }}
+ return state
+}
 function camera(){
  seals8.display(mode==='walk'&&!freeLens,elapsed)
  let f=cam.aspect,home=mode==='home',photo=mode==='shot'||mode==='result'
@@ -2995,6 +3249,7 @@ function camera(){
   cam.rotation.set(-.035+head,look,0,'YXZ')
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ visitorW7(elapsed,(mode==='walk'||mode==='profile')&&!freeLens&&!steadyPOV&&idx<12,idx)
 }
 // Software path for devices without WebGL2. Reject off-screen instances,
 // interpolate inverse depth and clip triangles crossing the near plane.
@@ -3309,7 +3564,7 @@ function toast(t){clearTimeout(toastTimer);$('.toast')?.remove();ui.insertAdjace
 function start(i){
  beginWalk21(i)
  remember('w'+Math.floor(i/3))
- clean();mode='walk';resumeWalkW6();px=0;got=false;makeScene(i);sky.style.background='linear-gradient('+colors[route][0]+','+colors[route][1]+' 62%)';pz=end+span;document.body.className='play'
+ clean();mode='walk';resumeWalkW6();px=0;got=false;makeScene(i);sky.style.background='linear-gradient('+colors[route][0]+','+colors[route][1]+' 62%)';pz=end+span;sc.userData.visitorW7?.replay();document.body.className='play'
  renderWalk()
 }
 function renderWalk(){
@@ -3347,7 +3602,7 @@ function walk(dt){
  if(walking){step+=Math.hypot(px-ox,pz-oz)*4.08;if(auto&&!drag){look=Math.atan2(sin(look),cos(look))*Math.exp(-dt*3);head*=Math.exp(-dt*3)}}
  seals8.update(px,pz,idx)
  if(!got&&Math.hypot(star.position.x-px,star.position.z-pz)<1.29){got=true;toast(''+L(64)+'　★ +1')}
- if(Math.hypot(px,pz-end)<1.64)return shootMode()
+ if(Math.hypot(px,pz-end)<1.64&&!recordWalkW6?.active)return shootMode()
  if(elapsed>hudTime||dirty){
  let dist=Math.ceil(Math.hypot(px,pz-end));$('#prog').style.width=clamp((span-dist)/(span-1.64)*100,0,100)+'%'
  const note23=deckCue23(px,pz,look)
@@ -3468,7 +3723,7 @@ function cycle(t){
  if(mode==='shot'){phase+=dt*2.16;$('#needle').style.left='calc('+(50-50*cos(phase))+'% - 2px)'}
  // Coalesce bursts of pointer events after advancing simulation, not the first draw.
  const deferW6=mode==='walk'&&!freeLens&&dirty&&lastDraw>0&&t-lastDraw<(soft?30:14)&&timing21.requested==null
- if(!deferW6&&(dirty||t-lastDraw>(soft?(budget.tier===0?40:32):walking?15:39))){
+ if(!deferW6&&(dirty||t-lastDraw>(soft?(budget.tier===0&&!(budget.frameMarginW7>=24&&budget.mode===0)?40:32):walking?15:39))){
  camera();if(mode==='walk'){let p=v(0,1.93,end).project(cam),tag=$('#tag');tag.style.left=clamp(50+p.x*50,19,81)+'%';tag.style.top=clamp(50-p.y*50,28,69)+'%'}
  if(dirty||mode==='walk'&&(walking||!soft&&!freeLens&&t-(sc.userData.fx23||0)>(steadyPOV?96:49)||soft&&!steadyPOV&&climate8[1]>=2&&t-(sc.userData.fx23||0)>85)){sc.userData.fx23=t;draw()}
  dirty=false;lastDraw=t
@@ -4625,6 +4880,43 @@ const seals8=(()=>{
   modal('<div class="spread"><h2>'+text()+'</h2>'+btn('close','round','x',L(41))+'</div>'+content)
   $('#close')?.focus?.({preventScroll:true})
  }
+ // W7. Derive every medal from existing bits. Never add a second progress store.
+ const themesW7=[["궁궐과 성곽","Palaces & walls","宮殿と城壁","宫殿与城墙",[0,1,6,35,44]],["한옥 골목","Hanok lanes","韓屋の路地","韩屋小巷",[3,4,5,47,52]],["물 위의 다리","Bridge lights","水辺の橋","水上桥梁",[11,17,26,32,50]],["사찰과 옛터","Temple trails","寺院と史跡","寺庙与遗址",[18,40,42,46,53]],["바람과 등대","Wind & beacons","風と灯台","海风与灯塔",[13,27,51,54,59]],["숲과 정원","Forest gardens","森と庭園","森林与花园",[24,29,30,34,48]],["바위와 능선","Rock & ridge","岩と尾根","岩石与山脊",[21,28,36,37,57]],["시장과 항구","Markets & ports","市場と港","市场与港口",[12,16,20,55,56]],["수변 산책","Waterside walks","水辺の散歩","水岸漫步",[9,15,19,31,38]],["도시의 불빛","City lights","街の灯り","城市灯火",[8,10,22,23,25]],["물가의 정자","Lakeside retreats","水辺の憩い","水畔小憩",[2,7,39,41,45]],["강에서 바다로","Rivers to the sea","川から海へ","从河流到大海",[33,49,43,14,58]]],namesW7=[["광화문","Gwanghwamun","光化門","光化门"],["근정전","Geunjeongjeon Hall","勤政殿","勤政殿"],["경회루","Gyeonghoeru Pavilion","慶会楼","庆会楼"],["북촌문화센터","Bukchon Cultural Center","北村文化センター","北村文化中心"],["석정보름우물터","Seokjeong Well Site","石井の井戸跡","石井古井遗址"],["가회동 한옥길","Gahoe-dong Hanok Lane","嘉会洞の韓屋通り","嘉会洞韩屋巷"],["한양도성","Seoul City Wall","漢陽都城","汉阳都城"],["남산 팔각정","Namsan Octagonal Pavilion","南山八角亭","南山八角亭"],["N서울타워","N Seoul Tower","Nソウルタワー","N首尔塔"],["서래섬","Seoraeseom Island","ソレ島","西来岛"],["세빛섬","Some Sevit","セビッ島","三光岛"],["달빛무지개분수","Moonlight Rainbow Fountain","月光レインボー噴水","月光彩虹喷泉"],["자갈치시장","Jagalchi Market","チャガルチ市場","札嘎其市场"],["태종대","Taejongdae","太宗台","太宗台"],["광안리해수욕장","Gwangalli Beach","広安里海水浴場","广安里海水浴场"],["송도 센트럴파크","Songdo Central Park","松島セントラルパーク","松岛中央公园"],["인천 차이나타운","Incheon Chinatown","仁川中華街","仁川唐人街"],["인천대교","Incheon Bridge","仁川大橋","仁川大桥"],["동화사","Donghwasa Temple","桐華寺","桐华寺"],["수성못","Suseong Lake","寿城池","寿城池"],["서문시장","Seomun Market","西門市場","西门市场"],["무등산 주상절리대","Mudeungsan Columns","無等山柱状節理帯","无等山柱状节理带"],["양림동 한희원미술관","Han Hee Won Museum of Art","韓熙元美術館","韩熙元美术馆"],["국립아시아문화전당","Asia Culture Center","国立アジア文化殿堂","国立亚洲文化殿堂"],["한밭수목원","Hanbat Arboretum","ハンバッ樹木園","韩巴树木园"],["국립중앙과학관","National Science Museum","国立中央科学館","国立中央科学馆"],["엑스포다리","Expo Bridge","エキスポ橋","世博桥"],["간절곶","Ganjeolgot Cape","艮絶串","艮绝岬"],["대왕암공원","Daewangam Park","大王岩公園","大王岩公园"],["태화강 십리대숲","Simni Bamboo Grove","十里竹林","十里竹林"],["국립세종수목원","Sejong National Arboretum","国立世宗樹木園","国立世宗树木园"],["세종호수공원","Sejong Lake Park","世宗湖公園","世宗湖公园"],["금강보행교","Geumgang Pedestrian Bridge","錦江歩行橋","锦江步行桥"],["양평 두물머리","Dumulmeori","トゥムルモリ","两水头"],["가평 아침고요수목원","Garden of Morning Calm","アチムゴヨ樹木園","晨静树木园"],["수원 화성 장안문","Janganmun Gate","長安門","长安门"],["설악산 울산바위","Ulsanbawi Rock","蔚山岩","蔚山岩"],["대관령 삼양라운드힐","Samyang Roundhill","三養ラウンドヒル","三养牧场"],["경포호","Gyeongpo Lake","鏡浦湖","镜浦湖"],["도담삼봉","Dodamsambong Peaks","島潭三峰","岛潭三峰"],["법주사","Beopjusa Temple","法住寺","法住寺"],["청남대","Cheongnamdae","青南台","青南台"],["부여 정림사지","Jeongnimsa Temple Site","定林寺址","定林寺址"],["태안 꽃지해수욕장","Kkotji Beach","コッチ海岸","花地海滩"],["공주 공산성","Gongsanseong Fortress","公山城","公山城"],["내장산 우화정","Uhwajeong Pavilion","羽化亭","羽化亭"],["익산 미륵사지","Mireuksa Temple Site","弥勒寺址","弥勒寺址"],["전주한옥마을","Jeonju Hanok Village","全州韓屋村","全州韩屋村"],["보성 녹차밭","Boseong Tea Fields","宝城茶畑","宝城茶园"],["순천만습지","Suncheon Bay Wetland","順天湾湿地","顺天湾湿地"],["여수 돌산대교","Dolsan Bridge","突山大橋","突山大桥"],["포항 호미곶등대","Homigot Lighthouse","虎尾串灯台","虎尾岬灯塔"],["안동 하회마을","Hahoe Village","河回村","河回村"],["경주 첨성대","Cheomseongdae","瞻星台","瞻星台"],["거제 바람의 언덕","Windy Hill","風の丘","风之丘"],["통영 강구안","Gangguan Harbor","江口岸","江口岸"],["진주성","Jinjuseong Fortress","晋州城","晋州城"],["성산일출봉","Seongsan Ilchulbong","城山日出峰","城山日出峰"],["정방폭포","Jeongbang Falls","正房瀑布","正房瀑布"],["우도등대","Udo Lighthouse","牛島灯台","牛岛灯塔"]]
+ const areaW7=i=>i<12?0:Math.floor((i-9)/3)
+ const startLocalW7=n=>{closeModal();start(n)}
+ const nextW7=ids=>ids.find(i=>data[i]!==3)??ids[0]
+ function questViewW7(){
+  const earned=themesW7.filter(row=>row[4].every(i=>data[i]===3)).length
+  const list=themesW7.map((row,k)=>{
+   const ids=row[4],done=ids.filter(i=>data[i]===3).length,i=nextW7(ids)
+   const r=areaW7(i),local=r===here
+   const todo=done===5?L6('다시 걷기','Walk again','もう一度歩く','再次漫步'):data[i]===1?stamp():data[i]===2?photo():L6('사진과 도장','Photo & seal','写真と印','照片和印章')
+   const label='<span>'+title(r)+' · '+L6(...namesW7[i])+'</span><small>'+todo+'</small>'
+   const line='display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;border-radius:12px;padding:12px;color:#123f3d;line-height:1.45;min-height:44px;text-decoration:none;overflow-wrap:anywhere'
+   return '<details style="margin:8px 0"><summary>'+L6(...row)+'　'+(done===5?'✿ ': '')+done+'/5</summary><div style="margin:6px 0 10px">'+ids.map(n=>'<div style="display:flex;gap:9px;justify-content:space-between;padding:5px 0"><span>'+L6(...namesW7[n])+'</span><span aria-label="'+photo()+' '+(data[n]&1?'✓':'–')+' '+stamp()+' '+(data[n]&2?'✓':'–')+'">'+(data[n]&1?'✓':'·')+' '+(data[n]&2?'✿':'·')+'</span></div>').join('')+'</div>'+(local?'<button id="travelW7-'+k+'" style="'+line+'">'+label+'</button>':'<a rel="noreferrer" id="travelW7-'+k+'" href="'+journeyW7(i,false)+'" style="'+line+'">'+label+'</a>')+'</details>'
+  })
+  const first=themesW7.findIndex(row=>row[4].some(i=>areaW7(i)===here&&data[i]!==3))
+  if(first>0)list.unshift(list.splice(first,1)[0])
+  return '<details id="themesW7" style="background:#f7edda;color:#25453d"><summary>'+L6('테마 여권','Themed journeys','テーマ旅券','主题护照')+'　'+earned+'/12</summary><p>'+L6('사진 ✓ 와 꽃 도장 ✿ 을 다섯 곳에서 모두 모아 여정을 완성하세요. 기록을 옮기려면 아래의 가져가기를 먼저 선택하세요.','Collect a photo ✓ and a seal ✿ at all five stops. To take your marks with you, first select the carry option below.','5か所で写真 ✓ と花の印 ✿ を集めよう。記録を持っていく場合は下の項目を選んでください。','在五站集齐照片 ✓ 和花印章 ✿。如需携带记录，请先勾选下方选项。')+'</p>'+list.join('')+'</details>'
+ }
+ function journeyW7(i,carry){
+  const r=areaW7(i)
+  return onward30(regions[r][4])+'&walk='+(i-offset(r)+1)+'&theme=1'+(carry?'#walks8='+encode():'')
+ }
+ function routeLinksW7(carry){
+  themesW7.forEach((row,k)=>{
+   const i=nextW7(row[4]),el=$('#travelW7-'+k)
+   if(el&&areaW7(i)!==here)el.href=journeyW7(i,carry)
+  })
+ }
+ function wireQuestsW7(){
+  themesW7.forEach((row,k)=>{
+   const i=nextW7(row[4])
+   if(areaW7(i)===here)bind('travelW7-'+k,()=>startLocalW7(i-offset(here)))
+  })
+  try{if(new URLSearchParams(window.location.search).get('journal')==='1')$('#themesW7').open=true}catch{}
+ }
+
  function pantry8(){
   const dishes=[["서울 궁중 떡", "Royal rice cake", "宮中餅", "宫廷年糕"], ["부산 어묵", "Busan fish cake", "釜山おでん", "釜山鱼饼"], ["인천 짜장면", "Jajangmyeon", "ジャージャー麺", "炸酱面"], ["대구 납작만두", "Flat dumplings", "ぺたんこ餃子", "扁饺子"], ["광주 떡갈비", "Tteokgalbi", "トッカルビ", "烤肉饼"], ["대전 빵", "Daejeon bread", "大田のパン", "大田面包"], ["울산 배", "Ulsan pear", "蔚山の梨", "蔚山梨"], ["세종 복숭아", "Sejong peach", "世宗の桃", "世宗桃"], ["경기 쌀", "Gyeonggi rice", "京畿米", "京畿大米"], ["강원 감자", "Gangwon potato", "江原のじゃがいも", "江原土豆"], ["충북 사과", "Chungbuk apple", "忠北のリンゴ", "忠北苹果"], ["충남 밤", "Chungnam chestnut", "忠南の栗", "忠南板栗"], ["전북 비빔밥", "Bibimbap", "ビビンバ", "拌饭"], ["전남 녹차", "Green tea", "緑茶", "绿茶"], ["경북 대게", "Snow crab", "ズワイガニ", "雪蟹"], ["경남 유자", "Citron", "柚子", "香橙"], ["제주 감귤", "Jeju mandarin", "済州みかん", "济州柑橘"]]
   const earned=dishes.filter((_,r)=>subtotal(r,2)>0).length
@@ -4634,6 +4926,7 @@ const seals8=(()=>{
   sync()
   let x='<div class="folio8"><div class="numbers8"><span>'+photo()+'<b>'+total(1)+' / 60</b></span><span>'+stamp()+'<b>✿ '+count()+'</b></span></div>'
   if(!durable)x+='<p role="alert">'+L6('저장 공간이 부족해 이 창에만 남습니다.','Storage unavailable. This tab only.','この画面でのみ保持します。','仅保留在当前窗口。')+'</p>'
+  x+=questViewW7()
   x+='<p>'+L6('코스를 걸으며 길가의 붉은 꽃 도장을 찾아 가까이 가세요. 사진을 찍기 전에도 모을 수 있어요.','Walk up to a red flower seal along each trail. You can collect it before the photo stop.','コース途中で赤い花の印に近づこう。撮影前でも集められます。','靠近路边的红花印章即可收集，无需先拍照。')+'</p>'
   x+='<details><summary>'+title(here)+'　✿ '+subtotal(here,2)+' / '+width(here)+'</summary>'
   for(let n=0;n<width(here);n++){
@@ -4646,9 +4939,13 @@ const seals8=(()=>{
   })
   panel(x+'</div>'+pantry8()+'</div>')
   for(let n=0;n<width(here);n++)bind('leg8-'+n,()=>{closeModal();start(n)})
-  $('#carry8').onchange=e=>regions.forEach((r,j)=>{
+  wireQuestsW7()
+  $('#carry8').onchange=e=>{
+   routeLinksW7(e.target.checked)
+   regions.forEach((r,j)=>{
    if(j!==here)$('#next8-'+j).href=onward30(r[4])+(e.target.checked?'#walks8='+encode():'')
-  })
+   })
+  }
  }
  function receive(){
   sync()
@@ -4658,12 +4955,19 @@ const seals8=(()=>{
   try{window.history.replaceState(null,'',window.location.pathname+window.location.search)}catch{}
   if(!valid(value))return
   panel('<div class="folio8"><p>'+L6('링크로 받은 코스 사진·도장 표시를 여권에 합칠까요? 기존 기록은 그대로 남습니다.','Merge the link’s photo and seal marks into this passport? Existing progress stays intact.','リンクの撮影と印の記録を統合しますか？以前の記録は残ります。','是否合并链接中的拍照和印章标记？原有记录会保留。')+'</p><button id="accept8">'+L6('불러오기','Import','読み込む','导入')+'</button></div>')
-  bind('accept8',()=>{join(value);sync();open()})
+  const startW7=()=>{let n
+   try{const q=new URLSearchParams(window.location.search);if(q.getAll('walk').length!==1||q.get('theme')!=='1')return false;n=q.get('walk')}catch{return false}
+   if(!/^[1-9][0-9]?$/.test(n)||Number(n)>width(here))return false
+   startLocalW7(+n-1);return true
+  }
+  bind('accept8',()=>{join(value);sync();if(!startW7())open()})
  }
  return {link,open,seal,update,display,receive}
 })()
 
 readSurfaces();setDistrict(0);getExtra();home(0);requestAnimationFrame(cycle);menuReady21()
 
+const incomingW7=typeof location!=='undefined'&&!!location.hash
 seals8.receive()
 openWalk30()
+try{if(entry30.walk<0&&new URLSearchParams(location.search).get('journal')==='1'&&!incomingW7&&!location.search.includes('walk='))seals8.open()}catch{}

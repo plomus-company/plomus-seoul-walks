@@ -59,6 +59,24 @@ section{grid-template-columns:1fr;gap:18px;margin-top:19px}article h2{font-size:
 #go30{background:#154d3e;color:white;border-color:#154d3e}
 .choose30 select:focus-visible{outline:3px solid #a06212;outline-offset:2px}
 @media(max-width:840px){.choose30{grid-template-columns:1fr 1fr;gap:8px}.direct30{padding:14px}.choose30 label{grid-column:1/-1}.choose30 a{padding:11px 5px;font-size:.94rem}}
+#voyage{margin:28px 0 36px}
+#voyage h2{font-size:clamp(1.32rem,2.1vw,1.65rem);letter-spacing:-.04em;margin:0}
+.journeyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#passW7{font-size:.94rem;color:#205444;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:9px 0}
+.ribbon{display:flex;gap:7px;overflow-x:auto;padding:10px 3px 12px;scrollbar-width:thin}
+.ribbon button{white-space:nowrap;border-radius:24px;background:#e5ebe3;color:#20483a;padding:10px 16px;font-weight:700;min-height:44px;font-size:.96rem}
+.ribbon button[aria-pressed=true]{background:#164c3e;color:white}
+#journeyStops{counter-reset:post;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;margin:8px 0;border:1px solid #c9d8cc;border-radius:16px;background:#fff;overflow:hidden}
+#journeyStops li{min-width:0;counter-increment:post}
+#journeyStops a{display:block;padding:15px clamp(12px,1.6vw,26px);height:100%;color:#193932;overflow-wrap:anywhere;outline-offset:-4px}
+#journeyStops li+li{border-left:1px solid #dae5db}
+#journeyStops a:hover,#journeyStops a:focus-visible{background:#edf4ed}
+#journeyStops span{font-size:.9rem;color:#406554}
+#journeyStops span:before{content:counter(post,decimal-leading-zero);color:#9a441f;font-weight:750;margin-right:10px;font-variant-numeric:tabular-nums}
+#journeyStops b{display:block;margin-top:5px;line-height:1.4}
+#voyage p{font-size:.94rem;color:#446258;margin:10px 0}
+@media(max-width:840px){#journeyStops{display:block}#journeyStops li+li{border-left:none;border-top:1px solid #dae5db}#journeyStops a{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:8px;padding:12px 16px}#journeyStops b{margin:0}#journeyStops span:before{margin-right:6px}}
+
 </style>
 <header>
 <div id="cover"></div>
@@ -74,6 +92,7 @@ section{grid-template-columns:1fr;gap:18px;margin-top:19px}article h2{font-size:
   <a id="go30" href="https://plomus-seoul-walks.just-chord-2350.chatgpt.site">1인칭으로 걷기</a><a id="field30" href="https://plomus-seoul-walks.just-chord-2350.chatgpt.site">현장 자료</a>
  </div>
 </div>
+<section id="voyage" aria-labelledby="voyageTitle"></section>
 <div class="labelbar"><h2>여행지 찾기<small aria-live="polite" id="matches">17</small></h2><label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="지역 또는 명소 찾기" aria-label="지역 또는 명소 찾기"></label></div>
 <nav class="areas" aria-label="권역 선택"><button aria-pressed="true">전체</button><button aria-pressed="false">수도권</button><button aria-pressed="false">강원·제주</button><button aria-pressed="false">충청권</button><button aria-pressed="false">호남권</button><button aria-pressed="false">영남권</button><button id="savedOnly" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z"/></svg>찜한 곳</button></nav>
 <div id="notice" role="status"></div>
@@ -126,7 +145,26 @@ function render30(){
 }
 region30.onchange=()=>fill30()
 spot30.onchange=wire30
+const journeysW7=[["궁궐과 성곽","Palaces & walls","宮殿と城壁","宫殿与城墙",[["seoul",1],["seoul",2],["seoul",7],["gyeonggi",3],["chungnam",3]]],["한옥 골목","Hanok lanes","韓屋の路地","韩屋小巷",[["seoul",4],["seoul",5],["seoul",6],["jeonbuk",3],["gyeongbuk",2]]],["물 위의 다리","Bridge lights","水辺の橋","水上桥梁",[["seoul",12],["incheon",3],["daejeon",3],["sejong",3],["jeonnam",3]]],["사찰과 옛터","Temple trails","寺院と史跡","寺庙与遗址",[["daegu",1],["chungbuk",2],["chungnam",1],["jeonbuk",2],["gyeongbuk",3]]],["바람과 등대","Wind & beacons","風と灯台","海风与灯塔",[["busan",2],["ulsan",1],["gyeongbuk",1],["gyeongnam",1],["jeju",3]]],["숲과 정원","Forest gardens","森と庭園","森林与花园",[["daejeon",1],["ulsan",3],["sejong",1],["gyeonggi",2],["jeonnam",1]]],["바위와 능선","Rock & ridge","岩と尾根","岩石与山脊",[["gwangju",1],["ulsan",2],["gangwon",1],["gangwon",2],["jeju",1]]],["시장과 항구","Markets & ports","市場と港","市场与港口",[["busan",1],["incheon",2],["daegu",3],["gyeongnam",2],["gyeongnam",3]]],["수변 산책","Waterside walks","水辺の散歩","水岸漫步",[["seoul",10],["incheon",1],["daegu",2],["sejong",2],["gangwon",3]]],["도시의 불빛","City lights","街の灯り","城市灯火",[["seoul",9],["seoul",11],["gwangju",2],["gwangju",3],["daejeon",2]]],["물가의 정자","Lakeside retreats","水辺の憩い","水畔小憩",[["seoul",3],["seoul",8],["chungbuk",1],["chungbuk",3],["jeonbuk",1]]],["강에서 바다로","Rivers to the sea","川から海へ","从河流到大海",[["gyeonggi",1],["jeonnam",2],["chungnam",2],["busan",3],["jeju",2]]]]
+let pickedW7=0
+function renderW7(){
+ const section=$('#voyage')
+ const t=tr8
+ section.innerHTML='<div class="journeyHead"><h2 id="voyageTitle">'+t('테마로 떠나기','Themed journeys','テーマで旅する','主题漫游')+'</h2><a id="passW7" href="'+link30('seoul')+'&journal=1">'+t('서울에서 여권 열기','Open Seoul passport','ソウルの旅券を開く','打开首尔护照')+'</a></div><div class="ribbon" role="group" aria-labelledby="voyageTitle">'+journeysW7.map((row,k)=>'<button aria-pressed="'+(pickedW7===k)+'">'+row[idx8]+'</button>').join('')+'</div><ol id="journeyStops"></ol><p>'+t('각 코스에서 사진을 찍고 붉은 꽃 도장을 찾으세요. 다른 지역으로 갈 때는 전국 여행 여권에서 기록 가져가기를 선택하세요.','Take a photo and find the red seal on each walk. Select carry progress in the Korea passport when changing regions.','各コースで写真を撮り、赤い花の印を探しましょう。地域を移るときは全国旅行パスポートで記録の持ち出しを選択してください。','在每条路线拍照并寻找红花印章。跨地区时请在全国旅行护照中选择携带记录。')+'</p>'
+ const buttons=[...section.querySelectorAll('button')]
+ function select(k){
+  pickedW7=k
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)))
+  const row=journeysW7[k],ol=$('#journeyStops')
+  ol.setAttribute('aria-label',row[idx8])
+  ol.innerHTML=row[4].map(([reg,n],j)=>'<li><a href="'+link30(reg)+'&walk='+n+'&theme=1"><span>'+translations8[reg][0][idx8]+'</span><b>'+atlas30[reg][n-1][idx8]+'</b></a></li>').join('')
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>select(j))
+ select(pickedW7)
+}
+
 function set8(){
+ renderW7()
  render30()
  const zones=tr8(zone8,['All','Capital','Gangwon & Jeju','Chungcheong','Honam','Yeongnam','Saved'],['すべて','首都圏','江原・済州','忠清','湖南','嶺南','お気に入り'],['全部','首都圈','江原和济州','忠清','湖南','岭南','收藏'])
  const text=(e,v)=>{const t=Array.from(e.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=v}
