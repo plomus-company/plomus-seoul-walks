@@ -1,5 +1,5 @@
-set -e
-./node_modules/.bin/esbuild main.js --bundle --minify --legal-comments=inline --outfile=bundle.js
+set -eo pipefail
+python3 pack_relief.py main.js | ./node_modules/.bin/esbuild --sourcefile=main.js --bundle --minify --legal-comments=inline --outfile=bundle.js
 python3 - <<'PY'
 from pathlib import Path as P
 src=P('bundle.js').read_text().replace('</script','<\\/script')
