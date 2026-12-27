@@ -104,5 +104,13 @@ body:not(.play) #passport,body:not(.play) .joinRoutes #national,.glass,.pill,.ro
 @media(max-width:650px) and (orientation:portrait){.play #sceneBtn{bottom:calc(max(11%,env(safe-area-inset-bottom)) + 65px)}.play .hint{max-width:90%;bottom:max(2.2%,env(safe-area-inset-bottom));font-size:13px}.play .nav{bottom:max(11%,env(safe-area-inset-bottom))}.play .stick{width:106px;height:106px}.play #knob{width:46px;height:46px}body:not(.play) .ticket{min-height:88px;justify-content:center}.play .top .row{gap:4px}}
 @media(max-height:675px){body:not(.play) .ticket{min-height:68px}body:not(.play) .intro h1{margin:10px 0 5px}.play .hint{font-size:12px}.play .stick{height:98px;width:98px}}
 @media(max-height:480px){.play #sceneBtn{bottom:calc(5% + 54px)}.play .hint{padding:4px 10px;max-width:46%}body:not(.play) .intro h1{font-size:9vh}body:not(.play) .intro p{display:none}}
+#quality5{font:650 14px/1.2 system-ui;color:#fff;letter-spacing:-.02em;border:1px solid #ffffff64;border-radius:34px;background:#0b242ed4;backdrop-filter:blur(12px);box-shadow:0 2px 8px #0012;padding:0 14px;min-height:40px;pointer-events:auto;white-space:nowrap;cursor:pointer}
+#quality5:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#c6f39a;margin-right:7px}
+.menu #quality5{position:absolute;bottom:calc(100% + 10px);right:0}
+body:not(.play) #ui>.intro~#quality5{z-index:2}
+body:not(.play) #ui>#quality5{position:absolute;right:5%;top:calc(max(4.5%,env(safe-area-inset-top)) + 64px);z-index:3}
+@media(max-width:720px){#quality5{min-height:36px;font-size:13px;padding:0 10px}.menu #quality5{bottom:calc(100% + 6px)}body:not(.play) #ui>#quality5{right:4vw;top:auto;bottom:calc(max(6%,env(safe-area-inset-bottom)) + 165px)}}
+@media(max-height:675px){body:not(.play) #ui>#quality5{top:auto;bottom:calc(6% + 130px)}}
+@media(max-height:520px) and (orientation:landscape){body:not(.play) #ui>#quality5{bottom:auto;top:20%;right:4%}#quality5{min-height:32px;font-size:12px}.menu #quality5{bottom:calc(100% + 3px)}}
 </style>
 <body><div id="sky"></div><canvas id="world"></canvas><div id="shade"></div><div id="ui"></div><script>/*BUNDLE*/</script></body></html>
