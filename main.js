@@ -41,7 +41,7 @@ function fieldPanel6(course,playing=false){
  '<div class="data6"><b>'+L6('지형','Relief','地形','地形')+' · '+escape6(terrain.name)+'</b><span>'+terrain.lat.toFixed(3)+'° N　'+terrain.lon.toFixed(3)+'° E</span></div>'+
  '<div id="relief6"></div><p>'+L6('주변 8 km를 250 m 간격으로 근사한 입체 지형입니다. 높이와 거리는 게임에 맞춰 조절했습니다.','8 km of relief at 250 m intervals. Heights and distances are scaled for play.','周辺8 kmを250 m間隔で近似。高さと距離はゲーム用に調整しています。','周边 8 公里按 250 米间隔采样，高度和距离已调整。')+'</p>'+
  '<div class="source6">Jonathan de Ferranti · '+link('https://viewfinderpanoramas.org/dem3.html','Viewfinder Panoramas')+' / '+link('https://github.com/jaanga/terrain-de3-96-127','Jaanga')+' · '+link('./credits.txt',L6('전체 출처','Credits','出典','来源'))+'</div>'+
- (!playing?'<button id="run6">'+L6('이 기기에서 성능 측정 · 10초','Run 10 s test','端末テスト · 10秒','设备测试 · 10 秒')+'</button><p id="stats6">'+escape6(last6||L6('게임 기록은 바뀌지 않으며 결과는 전송하지 않습니다.','Results stay on this screen. Game progress is unchanged.','結果は送信されません。','结果不会上传。'))+'</p>':'')
+ (!playing?'<button id="run6">'+L6('이 기기에서 성능 측정 · 10초','Run 10 s test','端末テスト · 10秒','设备测试 · 10 秒')+'</button><p id="stats6">'+escape6((lastKey7===testKey7(course)&&last6)||L6('게임 기록은 바뀌지 않으며 결과는 전송하지 않습니다.','Results stay on this screen. Game progress is unchanged.','結果は送信されません。','结果不会上传。'))+'</p>':'')
  el.onclose=()=>{inspecting6=false;el.remove();dirty=true}
  document.body.appendChild(el)
  q('#close6').onclick=close
@@ -58,10 +58,35 @@ function fieldPanel6(course,playing=false){
  const [cx,cy]=coord(16,16)
  q('#relief6').innerHTML=svg+'<path stroke="#e6ff98" stroke-width="1.7" d="M'+cx+' '+cy+'v-25"/><circle fill="#e6ff98" cx="'+cx+'" cy="'+(cy-25)+'" r="4"/></svg>'
 }
+// Only the interval between actual animation callbacks is reported as FPS.
+// A WebGL render call submits commands, it does not time GPU completion.
+let lastKey7='',serial7=0
+function testKey7(course){return [course,budget.mode,innerWidth,innerHeight].join('/')}
+function analyse7(samples){
+ const p=(data,q)=>data.slice().sort((a,b)=>a-b)[Math.ceil(data.length*q)-1]
+ const elapsed=[],cost=[],outside=[]
+ for(let i=1;i<samples.length;i++){
+   const a=samples[i-1],b=samples[i],dt=b.begin-a.begin
+   if(dt<=0)continue
+   elapsed.push(dt);cost.push(a.draw);outside.push(Math.max(0,dt-a.draw))
+ }
+ if(elapsed.length<2)return null
+ const total=elapsed.reduce((a,b)=>a+b,0)
+ return {count:elapsed.length,fps:1000*elapsed.length/total,p95:p(elapsed,.95),draw:p(cost,.5),gap:p(outside,.5),
+  sparse:elapsed.length<24||outside.filter((d,i)=>d>240&&d>cost[i]*3).length>=Math.max(2,elapsed.length*.1)}
+}
+function format7(r,course,size){
+ if(!r)return L6('측정할 프레임이 부족합니다.','Not enough frames.','フレーム不足','帧数不足')
+ const line1=field6[course].name+' · '+(gl?'WebGL 2':'CPU')+' · '+size
+ const line2=r.fps.toFixed(1)+' FPS   ·   P95 '+r.p95.toFixed(1)+' ms   ·   '+r.count+L6('구간',' intervals','区間','段')
+ const line3=L6('중앙값  처리 ','Median  CPU ','中央値  処理 ','中位数  处理 ')+r.draw.toFixed(1)+' ms  ·  '+L6('그 외 ','Other ','その他 ','其他 ')+r.gap.toFixed(1)+' ms'
+ return [line1,line2,line3,r.sparse?L6('측정 간격이 불안정합니다. 화면을 켜 둔 채 다시 측정하세요.','Irregular timing. Keep the tab active and retest.','測定が不安定です。画面を開いたまま再測定してください。','间隔不稳定，请保持页面开启并重试。'):''].filter(Boolean).join('\n')
+}
 function bench6(course){
  if(running6)return
  running6=true
- const panel=document.createElement('div'),stamp=[],started=performance.now()
+ const key=testKey7(course),ticket=++serial7
+ const panel=document.createElement('div'),samples=[]
  const oldView=capital6?first:firstView
  const oldRoute=capital6?route:i
  panel.className='meter6'
@@ -70,30 +95,45 @@ function bench6(course){
  if(capital6){clean();makeScene(course);sky.style.background='linear-gradient('+colors[route][0]+','+colors[route][1]+' 62%)';document.body.className='play'}
  else scene(course)
  mode='profile';ui.style.display='none';cv.style.visibility='visible'
+ if(budget.rescale){budget.rescale=false;resize()}
+ const size=cv.width+' × '+cv.height
+ let started=null,seconds=-1
+ const stopHidden=()=>{if(document.hidden)finish(true)}
  const finish=cancel=>{
+   if(!running6||ticket!==serial7)return
    running6=false;ui.style.display='';panel.remove()
+   document.removeEventListener?.('visibilitychange',stopHidden)
+   budget.last=budget.slow=budget.fast=budget.cost=0
    if(capital6){first=oldView;home(oldRoute)}else{firstView=oldView;menu(oldRoute)}
-   if(cancel||stamp.length<3)return
-   const times=stamp.slice(1).map((t,i)=>t-stamp[i]).sort((a,b)=>a-b)
-   const fps=(stamp.length-1)*1000/(stamp.at(-1)-stamp[0])
-   last6=(gl?'WebGL 2':'CPU')+' · '+cv.width+' × '+cv.height+' · '+fps.toFixed(1)+' FPS · P95 '+times[Math.floor(times.length*.95)].toFixed(1)+' ms'
-   if(fps<(gl?28:17)&&budget.mode===0){budget.tier=0;budget.cool=100;resize();last6+=L6(' · 해상도를 낮췄습니다',' · Resolution reduced',' · 解像度を調整',' · 已降低分辨率')}
+   if(cancel)return
+   const r=analyse7(samples)
+   lastKey7=key;last6=format7(r,course,size)
+   if(r&&!r.sparse&&budget.mode===0&&budget.tier>0&&r.fps<(gl?28:23)&&(gl||r.draw>=24)){
+     budget.tier--;budget.cool=100;resize()
+     last6+='\n'+L6('다음 산책의 해상도를 낮췄습니다.','Resolution reduced for your walk.','解像度を下げました。','已降低分辨率。')
+   }
    fieldPanel6(course)
+   document.getElementById('stats6')?.scrollIntoView?.({block:'nearest'})
  }
+ document.addEventListener?.('visibilitychange',stopHidden)
  panel.querySelector('button').onclick=()=>finish(true)
- function frame(t){
-   if(!running6)return
-   if(document.hidden){finish(true);return}
+ function measureFrame(t){
+   if(!running6||ticket!==serial7)return
+   if(document.hidden||testKey7(course)!==key){finish(true);return}
+   started??=t
    const s=(t-started)*.001
    if(s>=10){finish(false);return}
-   if(s>=1)stamp.push(t)
-   panel.querySelector('span').textContent=(gl?'WebGL 2':'CPU')+' · '+Math.ceil(10-s)+' s'
+   const next=Math.ceil(10-s)
+   if(seconds!==next){seconds=next;panel.querySelector('span').textContent=(gl?'WebGL 2':'CPU')+' · '+next+' s'}
+   const begin=performance.now()
    if(capital6){first=s>=5;elapsed=s;step=s*6;walking=true;pz=end+span*(1-s*.087);px=0;camera();draw()}
    else{firstView=s>=5;walkPhase=s*6;stepRate=1;render(s,false,false,0,55-s*3.76,true)}
-   requestAnimationFrame(frame)
+   if(s>=1)samples.push({begin,draw:performance.now()-begin})
+   requestAnimationFrame(measureFrame)
  }
- requestAnimationFrame(frame)
+ requestAnimationFrame(measureFrame)
 }
+
 
 // Ground projection follows the rig, including the lifted knee and swinging wrist.
 // The shadow uses one dynamic strip instead of re-rendering the entire shadow map.
@@ -217,15 +257,16 @@ function foliagePixels(pv,w,h){
   }
  }
 }
-// Soft edge occlusion and a little stone/wood grain for software rendering.
+// Soft edge occlusion for software rendering.
 function finishPixels(w,h){
- for(let y=3;y<h-3;y++)for(let x=3,k=y*w+3;x<w-3;x++,k++){
-  let d=depth[k];if(d<.014)continue
-  let c=pixels[k],n=((Math.imul(k^75329,16978927)>>>27)-15)*.29
-  const e=Math.max(depth[k-3],depth[k+3],depth[k-3*w],depth[k+3*w])-d
-  if(e>d*.042&&e<d*.58)n-=Math.min(20,e*150/d)
-  let red=c&255,green=(c>>8)&255,blue=(c>>16)&255
-  pixels[k]=0xff000000|Math.max(0,Math.min(255,red+n))|Math.max(0,Math.min(255,green+n))<<8|Math.max(0,Math.min(255,blue+n))<<16
+ const sh=3*w
+ for(let y=3;y<h-3;y++)for(let k=y*w+3,last=(y+1)*w-3;k<last;k++){
+  const d=depth[k];if(d<.014)continue
+  const edge=Math.max(depth[k-3],depth[k+3],depth[k-sh],depth[k+sh])-d
+  // Texture tiles already supply grain. Apply occlusion only to depth breaks.
+  if(edge<=d*.042||edge>=d*.58)continue
+  const n=Math.min(20,Math.floor(edge*150/d)),c=pixels[k]
+  pixels[k]=0xff000000|Math.max(0,(c&255)-n)|Math.max(0,((c>>>8)&255)-n)<<8|Math.max(0,((c>>>16)&255)-n)<<16
  }
 }
 
@@ -253,10 +294,11 @@ function resolutionRatio(gpu,w,h){
 // Resolution steps have separate downgrade and recovery windows to avoid oscillation.
 function sampleBudget(now,ms){
  const dt=now-budget.last;budget.last=now
- if(budget.mode||dt>260||dt<=0||document.hidden)return
+ if(running6||budget.mode||dt<=0||document.hidden)return
+ if(dt>260&&ms<42){budget.slow=budget.fast=0;return}
  if(budget.cool>0){budget.cool--;return}
  budget.cost=budget.cost*.84+ms*.16
- const high=budget.cost>(gl?20:26)||dt>(gl?43:74),low=budget.cost<(gl?12:15)&&dt<(gl?29:64)
+ const high=budget.cost>(gl?20:26)||(dt<260&&dt>(gl?43:74)&&(gl||ms>18)),low=budget.cost<(gl?12:15)&&dt<(gl?29:64)
  budget.slow=high?budget.slow+1:Math.max(0,budget.slow-1)
  budget.fast=low?budget.fast+1:0
  if((budget.slow>=7&&budget.tier>0)||(budget.fast>100&&budget.tier<2)){
@@ -276,7 +318,7 @@ function qualityControl(button,languageIndex=0){
  const paint=()=>{button.textContent=words[0]+' · '+words[1+budget.mode];button.setAttribute?.('aria-label',button.textContent)}
  button.onclick=()=>{
   budget.mode=(budget.mode+1)%3;budget.tier=[1,0,2][budget.mode]
-  budget.cost=budget.fast=budget.slow=budget.last=budget.cool=0
+  budget.rescale=false;budget.cost=budget.fast=budget.slow=budget.last=budget.cool=0
   try{localStorage.setItem(surfaceBudgetKey,String(budget.mode))}catch{}
   resize();dirty=true;paint()
  }
@@ -989,10 +1031,30 @@ function raster(a,b,c,color,w,h,texture){
   vc=-c[4]*sz*C;va=-a[4]*sz/a[2]-vc;vb=-b[4]*sz/b[2]-vc
  }
  const red=color&255,green=(color>>8)&255,blue=(color>>16)&255
+ // Restrict expensive texture sampling to each scanline's intersection with
+ // the triangle. Narrow triangles retain the simple, division-free loop.
+ const spans=(x1-x0>=11),iy=dx1/area,jy=dx2/area
+ const edge=-du-dv,eps=.000001
+ const invU=du?1/du:0,invQ=dv?1/dv:0,invE=edge?1/edge:0
  for(let y=y0;y<=y1;y++){
-  let u=du*(x0-cx)+dx1/area*(y-cy),q=dv*(x0-cx)+dx2/area*(y-cy),k=y*w+x0
-  for(let x=x0;x<=x1;x++,k++,u+=du,q+=dv){
-   if(u<-.000001||q<-.000001||u+q>1.000001)continue
+  let u=du*(x0-cx)+iy*(y-cy),q=dv*(x0-cx)+jy*(y-cy)
+  let from=0,to=x1-x0
+  if(spans){
+   if(du>0)from=Math.max(from,(-eps-u)*invU)
+   else if(du<0)to=Math.min(to,(-eps-u)*invU)
+   else if(u< -eps)continue
+   if(dv>0)from=Math.max(from,(-eps-q)*invQ)
+   else if(dv<0)to=Math.min(to,(-eps-q)*invQ)
+   else if(q< -eps)continue
+   if(edge>0)from=Math.max(from,(u+q-1-eps)*invE)
+   else if(edge<0)to=Math.min(to,(u+q-1-eps)*invE)
+   else if(u+q>1+eps)continue
+   from=Math.ceil(from);to=Math.floor(to)
+   if(from>to)continue
+   u+=from*du;q+=from*dv
+  }
+  for(let x=from,k=y*w+x0+from;x<=to;x++,k++,u+=du,q+=dv){
+   if(!spans&&(u< -eps||q< -eps||u+q>1+eps))continue
    let d=u*A+q*B+C
    if(d<=depth[k])continue
    depth[k]=d
@@ -1003,12 +1065,18 @@ function raster(a,b,c,color,w,h,texture){
     }else pixels[k]=color
     continue
    }
-   const u0=((u*ua+q*ub+uc)/d+8388608)&mask,v0=((u*va+q*vb+vc)/d+8388608)&mask
+   const zTex=1/d,u0=((u*ua+q*ub+uc)*zTex+8388608)&mask,v0=((u*va+q*vb+vc)*zTex+8388608)&mask
    const f=(buf[v0*sz+u0]*3+118)>>2
    pixels[k]=0xff000000|Math.min(255,red*f>>7)|(Math.min(255,green*f>>7)<<8)|(Math.min(255,blue*f>>7)<<16)
   }
  }
 }
+// Tabulate the sRGB transfer once. Avoid three power functions per triangle.
+const transfer7=Uint8Array.from({length:8193},(_,k)=>{
+ const c=k/8192
+ return Math.round(255*(c<.0031308?c*12.92:1.055*Math.pow(c,.41666)-.055))
+})
+const channel7=c=>transfer7[Math.min(8192,Math.max(0,Math.round(8192*c)))]
 function painter(){
  const w=cv.width,h=cv.height,pv=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),world=new T.Matrix4(),m=new T.Matrix4(),col=new T.Color(),pt=new T.Vector4(),normal=v(0,0,0),sun=v(-.6,.76,-.23),fog=sc.fog.color
  if(!frame||frame.width!==w||frame.height!==h){frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h)}
@@ -1052,8 +1120,8 @@ function painter(){
  const light=obj.material.isMeshBasicMaterial?1:(.48+.73*Math.max(0,obj.material.side===T.DoubleSide?Math.abs(dot):dot))*(night?.54:1)
  if(rgb)tint.fromBufferAttribute(rgb,id);else tint.copy(col)
  if(!obj.material.isMeshBasicMaterial){tint.r*=1.04;tint.b*=.97}
- const hex=tint.multiplyScalar(light).lerp(fog,Math.min(.83,z*z*.000056)).getHex()
- const color=obj.material.userData.shadowRig?-2:0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16)
+ tint.multiplyScalar(light).lerp(fog,Math.min(.83,z*z*.000056))
+ const color=obj.material.userData.shadowRig?-2:0xff000000|(channel7(tint.b)<<16)|(channel7(tint.g)<<8)|channel7(tint.r)
  if(!cut)raster(a,b,c,color,w,h,activeTexture)
  else{
   const poly=[]
